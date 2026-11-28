@@ -10,37 +10,61 @@ DIST_DIR="$PROJECT_DIR/dist"
 mkdir -p "$DIST_DIR"
 
 echo "=========================================="
-echo " Building EnigmaSuite v${VERSION} for all platforms"
+echo " Building EnigmaSuite & EnigmaMenu v${VERSION}"
+echo " Platforms: macOS Universal, Windows x64, Linux x64"
 echo "=========================================="
 
 # 1. macOS Universal
-echo "==> 1/3 Building macOS Universal DMG..."
+echo "==> 1/3 Building macOS Universal Apps & DMGs..."
 chmod +x ./scripts/build_dmg.sh
 ./scripts/build_dmg.sh
 
 # 2. Windows x86_64
 echo "==> 2/3 Building Windows x86_64..."
 if command -v cargo-xwin &>/dev/null; then
-    cargo xwin build --release --target x86_64-pc-windows-msvc
+    echo "    Compiling Windows binaries with cargo-xwin..."
+    cargo xwin build --release --bin enigma_suite --bin enigma_tray --target x86_64-pc-windows-msvc
+    
     mkdir -p "$DIST_DIR/win_tmp"
     cp "$PROJECT_DIR/target/x86_64-pc-windows-msvc/release/enigma_suite.exe" "$DIST_DIR/win_tmp/EnigmaSuite.exe"
-    (cd "$DIST_DIR/win_tmp" && zip -r "../EnigmaSuite-${VERSION}-windows-x64.zip" EnigmaSuite.exe)
+    cp "$PROJECT_DIR/target/x86_64-pc-windows-msvc/release/enigma_tray.exe" "$DIST_DIR/win_tmp/EnigmaTray.exe"
+    
+    cat << 'EOF' > "$DIST_DIR/win_tmp/README_WINDOWS.txt"
+EnigmaSuite & EnigmaTray v2.0.0
+================================
+- EnigmaSuite.exe: Full desktop receiver manager, channel editor & streamer.
+- EnigmaTray.exe: Lightweight System Tray menu & EPG popover app. Lives in the taskbar notification area!
+EOF
+    
+    (cd "$DIST_DIR/win_tmp" && zip -r "../EnigmaSuite-${VERSION}-windows-x64.zip" EnigmaSuite.exe EnigmaTray.exe README_WINDOWS.txt)
     rm -rf "$DIST_DIR/win_tmp"
-    echo "    Windows binary built: $DIST_DIR/EnigmaSuite-${VERSION}-windows-x64.zip"
+    echo "    ✅ Windows package built: $DIST_DIR/EnigmaSuite-${VERSION}-windows-x64.zip"
 else
-    echo "    (cargo-xwin not installed, skipping Windows cross-build; run cargo install cargo-xwin)"
+    echo "    (cargo-xwin not installed, skipping Windows cross-build)"
 fi
 
 # 3. Linux x86_64
 echo "==> 3/3 Building Linux x86_64..."
 if command -v cargo-zigbuild &>/dev/null; then
-    cargo zigbuild --release --target x86_64-unknown-linux-gnu.2.17
+    echo "    Compiling Linux binaries with cargo-zigbuild..."
+    cargo zigbuild --release --bin enigma_suite --bin enigma_tray --target x86_64-unknown-linux-gnu.2.17
+    
     mkdir -p "$DIST_DIR/linux_tmp"
     cp "$PROJECT_DIR/target/x86_64-unknown-linux-gnu/release/enigma_suite" "$DIST_DIR/linux_tmp/enigma_suite"
-    chmod +x "$DIST_DIR/linux_tmp/enigma_suite"
-    (cd "$DIST_DIR/linux_tmp" && tar -czvf "../EnigmaSuite-${VERSION}-linux-x64.tar.gz" enigma_suite)
+    cp "$PROJECT_DIR/target/x86_64-unknown-linux-gnu/release/enigma_tray" "$DIST_DIR/linux_tmp/enigma_tray"
+    chmod +x "$DIST_DIR/linux_tmp/enigma_suite" "$DIST_DIR/linux_tmp/enigma_tray"
+    
+    cat << 'EOF' > "$DIST_DIR/linux_tmp/README_LINUX.txt"
+EnigmaSuite & EnigmaTray v2.0.0 (Linux x86_64)
+==============================================
+- ./enigma_suite: Full desktop receiver manager & streamer.
+- ./enigma_tray: Lightweight AppIndicator / System Tray & EPG popover app.
+Compatible with glibc 2.17+ (Ubuntu, Debian, Fedora, Arch, Manjaro).
+EOF
+    
+    (cd "$DIST_DIR/linux_tmp" && tar -czvf "../EnigmaSuite-${VERSION}-linux-x64.tar.gz" enigma_suite enigma_tray README_LINUX.txt)
     rm -rf "$DIST_DIR/linux_tmp"
-    echo "    Linux binary built: $DIST_DIR/EnigmaSuite-${VERSION}-linux-x64.tar.gz"
+    echo "    ✅ Linux package built: $DIST_DIR/EnigmaSuite-${VERSION}-linux-x64.tar.gz"
 else
     echo "    (cargo-zigbuild not installed, skipping Linux cross-build)"
 fi

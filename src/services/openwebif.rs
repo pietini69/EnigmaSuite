@@ -96,6 +96,52 @@ impl OpenWebifClient {
             info.progress_percent = (elapsed as f32 / info.duration_sec as f32).clamp(0.0, 1.0);
         }
 
+        // Check fallback to "now" object
+        let now = val.get("now");
+        if info.channel_name.is_empty() {
+            if let Some(sname) = now.and_then(|n| n.get("sname")).and_then(|v| v.as_str()) {
+                info.channel_name = sname.to_string();
+            }
+        }
+        if info.service_ref.is_empty() {
+            if let Some(sref) = now.and_then(|n| n.get("sref")).and_then(|v| v.as_str()) {
+                info.service_ref = sref.to_string();
+            }
+        }
+        if info.event_title.is_empty() {
+            if let Some(title) = now.and_then(|n| n.get("title")).and_then(|v| v.as_str()) {
+                info.event_title = title.to_string();
+            }
+        }
+        if info.event_description.is_empty() {
+            if let Some(desc) = now.and_then(|n| n.get("longdesc").or_else(|| n.get("shortdesc"))).and_then(|v| v.as_str()) {
+                info.event_description = desc.to_string();
+            }
+        }
+        if info.duration_sec == 0 {
+            if let Some(dur) = now.and_then(|n| n.get("duration_sec").or_else(|| n.get("duration"))).and_then(|v| v.as_i64()) {
+                info.duration_sec = dur;
+            }
+        }
+        if info.remaining_sec == 0 {
+            if let Some(rem) = now.and_then(|n| n.get("remaining")).and_then(|v| v.as_i64()) {
+                info.remaining_sec = rem;
+            }
+        }
+        if info.duration_sec > 0 && info.progress_percent == 0.0 {
+            let elapsed = info.duration_sec - info.remaining_sec;
+            info.progress_percent = (elapsed as f32 / info.duration_sec as f32).clamp(0.0, 1.0);
+        }
+
+        // Check powerstate to determine if box is in standby
+        if let Ok(p_resp) = Self::build_get(b, "/api/powerstate").call() {
+            if let Ok(p_val) = p_resp.into_json::<Value>() {
+                if let Some(is_sb) = p_val.get("instandby").and_then(|v| v.as_bool()) {
+                    info.is_standby = is_sb;
+                }
+            }
+        }
+
         Ok(info)
     }
 
@@ -238,9 +284,16 @@ impl OpenWebifClient {
             for ev in events {
                 let id = ev.get("id").and_then(|v| v.as_i64()).unwrap_or(0);
                 let title = ev.get("title").and_then(|v| v.as_str()).unwrap_or("").to_string();
-                let desc = ev.get("description").or_else(|| ev.get("longdesc")).and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let longdesc = ev.get("longdesc").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let shortdesc = ev.get("shortdesc").or_else(|| ev.get("description")).and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let desc = if !longdesc.is_empty() { longdesc.clone() } else { shortdesc.clone() };
                 let begin = ev.get("begin_timestamp").and_then(|v| v.as_i64()).unwrap_or(0);
-                let duration = ev.get("duration_sec").and_then(|v| v.as_i64()).unwrap_or(0);
+                let duration = ev.get("duration_sec").or_else(|| ev.get("duration")).and_then(|v| v.as_i64()).unwrap_or(0);
+                let date = ev.get("date").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let begin_str = ev.get("begin").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let end_str = ev.get("end").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let sname = ev.get("sname").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let ev_sref = ev.get("sref").and_then(|v| v.as_str()).unwrap_or(s_ref).to_string();
 
                 list.push(EpgEvent {
                     id,
@@ -248,6 +301,12 @@ impl OpenWebifClient {
                     description: desc,
                     begin_timestamp: begin,
                     duration_sec: duration,
+                    date,
+                    begin_str,
+                    end_str,
+                    shortdesc,
+                    sname,
+                    sref: ev_sref,
                 });
             }
         }

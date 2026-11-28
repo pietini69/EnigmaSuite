@@ -1,11 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-mod i18n;
-mod models;
-mod services;
-mod ui;
-
-use ui::EnigmaSuiteApp;
+use enigma_suite::ui::EnigmaSuiteApp;
 
 fn main() -> eframe::Result<()> {
     env_logger::init();

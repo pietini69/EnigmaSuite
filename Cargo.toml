@@ -22,6 +22,16 @@ env_logger = "0.11"
 uuid = { version = "1.10", features = ["v4", "serde"] }
 base64 = "0.22"
 urlencoding = "2.1"
+tray-icon = "0.27.0"
+muda = "0.22.0"
+
+[[bin]]
+name = "enigma_suite"
+path = "src/main.rs"
+
+[[bin]]
+name = "enigma_tray"
+path = "src/bin/enigma_tray.rs"
 
 [profile.release]
 opt-level = 3
