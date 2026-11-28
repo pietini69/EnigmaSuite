@@ -66,7 +66,16 @@ impl SupportView {
             ui.label("• Yhteyden muodostus: Varmista, että vastaanottimen OpenWebif-laajennus on päällä ja samaan lähiverkkoon yhdistetty.");
             ui.label("• Suoratoisto: Suoratoistopainikkeet (VLC) avaavat suoran striimin suoraan oletusmediasoittimellasi.");
             ui.label("• Asetusten synkronointi: Voit verrata ja kloonata kanavat sekä asetukset kahden boksin välillä vaivattomasti.");
+            ui.label("• Käynnistyskuva & FFmpeg: MVI-käynnistyskuvien muuntaminen (Bootlogo) edellyttää FFmpeg-työkalua tietokoneellasi. Asenna FFmpeg macOS:llä komennolla 'brew install ffmpeg' tai Windowsissa lataamalla ffmpeg.exe koneelle (aseta PATH-ympäristömuuttujaan tai kopioi EnigmaSuiten viereen).");
+            ui.label("• Ohjelmisto (Distro) & Käynnistyskuvat: VTi käyttää kansiota /usr/share/vuplus-bootlogo. Muut jakelut (OpenATV, PurE2) käyttävät /etc/enigma2 (joka säilyy ohjelmistopäivityksissä) tai /usr/share/enigma2 (OpenPLi, OpenViX).");
             ui.label("• Turvallisuus: Kaikki tiedot tallennetaan paikallisesti koneellesi ilman pilvipalveluita.");
+
+            ui.add_space(6.0);
+            if let Some(p) = crate::services::BootlogoService::find_ffmpeg() {
+                ui.label(RichText::new(format!("✓ FFmpeg-moottori käytettävissä: {}", p.display())).color(Color32::from_rgb(22, 163, 74)).small());
+            } else {
+                ui.label(RichText::new("⚠ FFmpeg-työkalua ei löytynyt tietokoneeltasi. Asenna FFmpeg ('brew install ffmpeg'), jotta käynnistyskuvien MVI-muunnos toimii!").color(Color32::from_rgb(217, 119, 6)).small());
+            }
         });
 
         changed

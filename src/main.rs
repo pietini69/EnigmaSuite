@@ -25,6 +25,9 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "EnigmaSuite",
         native_options,
-        Box::new(|_cc| Ok(Box::new(EnigmaSuiteApp::default()))),
+        Box::new(|cc| {
+            enigma_suite::ui::configure_fonts(&cc.egui_ctx);
+            Ok(Box::new(EnigmaSuiteApp::default()))
+        }),
     )
 }

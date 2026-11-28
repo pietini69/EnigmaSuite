@@ -93,6 +93,7 @@ fn main() -> eframe::Result<()> {
         "EnigmaMenu",
         native_options,
         Box::new(move |cc| {
+            enigma_suite::ui::configure_fonts(&cc.egui_ctx);
             Ok(Box::new(EnigmaTrayApp::new(cc, show_id, power_id, launch_id, quit_id)))
         }),
     )

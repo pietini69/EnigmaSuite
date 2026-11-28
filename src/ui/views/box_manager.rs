@@ -10,6 +10,7 @@ pub struct BoxManagerView {
     pub edit_port: String,
     pub edit_user: String,
     pub edit_pass: String,
+    pub edit_distro: String,
     pub selected_box_id: Option<String>,
     pub status_msg: Option<(String, bool)>, // (message, is_error)
 
@@ -26,6 +27,7 @@ impl Default for BoxManagerView {
             edit_port: "80".to_string(),
             edit_user: "root".to_string(),
             edit_pass: String::new(),
+            edit_distro: String::new(),
             selected_box_id: None,
             status_msg: None,
             is_scanning: false,
@@ -76,7 +78,7 @@ impl BoxManagerView {
                     let is_selected = self.selected_box_id.as_deref() == Some(&b.id);
 
                     ui.horizontal(|ui| {
-                        let dot = if b.is_online { "🟢" } else { "⚪" };
+                        let dot = if b.is_online { "•" } else { "–" };
                         let name_label = format!("{} {}", dot, b.name);
                         
                         if ui.selectable_label(is_selected, name_label).clicked() {
@@ -92,7 +94,7 @@ impl BoxManagerView {
                             BoxStorage::save_prefs(&prefs);
                         }
 
-                        if ui.small_button("❌").clicked() {
+                        if ui.small_button("✖").clicked() {
                             to_delete = Some(idx);
                         }
                     });
@@ -112,6 +114,7 @@ impl BoxManagerView {
                         self.edit_port = b.port.to_string();
                         self.edit_user = b.username.clone();
                         self.edit_pass = b.password.clone();
+                        self.edit_distro = b.distro.clone().unwrap_or_default();
                     }
                 }
 
@@ -214,6 +217,21 @@ impl BoxManagerView {
                     ui.add(egui::TextEdit::singleline(&mut self.edit_pass).password(true));
                 });
 
+                ui.horizontal(|ui| {
+                    ui.label("Distro:      ");
+                    ui.text_edit_singleline(&mut self.edit_distro);
+                    egui::ComboBox::from_id_salt("edit_distro_selector")
+                        .width(100.0)
+                        .selected_text(if self.edit_distro.is_empty() { "Valitse..." } else { &self.edit_distro })
+                        .show_ui(ui, |ui| {
+                            for d in &["VTi", "OpenATV", "OpenPLi", "PurE2", "OpenViX", "BlackHole"] {
+                                if ui.selectable_label(self.edit_distro == *d, *d).clicked() {
+                                    self.edit_distro = d.to_string();
+                                }
+                            }
+                        });
+                });
+
                 ui.add_space(8.0);
 
                 ui.horizontal(|ui| {
@@ -223,6 +241,7 @@ impl BoxManagerView {
                         new_box.port = port;
                         new_box.username = self.edit_user.clone();
                         new_box.password = self.edit_pass.clone();
+                        new_box.distro = if self.edit_distro.trim().is_empty() { None } else { Some(self.edit_distro.trim().to_string()) };
                         
                         let id = new_box.id.clone();
                         boxes.push(new_box);
@@ -239,6 +258,7 @@ impl BoxManagerView {
                                 b.port = self.edit_port.parse().unwrap_or(80);
                                 b.username = self.edit_user.clone();
                                 b.password = self.edit_pass.clone();
+                                b.distro = if self.edit_distro.trim().is_empty() { None } else { Some(self.edit_distro.trim().to_string()) };
                                 BoxStorage::save_boxes(boxes);
                                 self.status_msg = Some(("Muutokset tallennettu!".to_string(), false));
                             }
@@ -256,6 +276,7 @@ impl BoxManagerView {
                             Ok(()) => {
                                 let model = test_box.model.unwrap_or_else(|| "Tuntematon".to_string());
                                 let distro = test_box.distro.unwrap_or_else(|| "Tuntematon".to_string());
+                                self.edit_distro = distro.clone();
                                 self.status_msg = Some((format!("Yhteys toimii! Malli: {} | Ohjelmisto: {}", model, distro), false));
                                 
                                 // Update existing box if editing

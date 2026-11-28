@@ -143,17 +143,17 @@ impl RemoteView {
                 // D-Pad navigation
                 ui.horizontal(|ui| {
                     ui.add_sized(btn_size, egui::Label::new(""));
-                    if ui.add_sized(btn_size, egui::Button::new("▲")).clicked() { let _ = OpenWebifClient::send_remote_key(b, "KEY_UP"); }
+                    if ui.add_sized(btn_size, egui::Button::new(RichText::new("▲").size(15.0))).clicked() { let _ = OpenWebifClient::send_remote_key(b, "KEY_UP"); }
                     ui.add_sized(btn_size, egui::Label::new(""));
                 });
                 ui.horizontal(|ui| {
-                    if ui.add_sized(btn_size, egui::Button::new("◀")).clicked() { let _ = OpenWebifClient::send_remote_key(b, "KEY_LEFT"); }
+                    if ui.add_sized(btn_size, egui::Button::new(RichText::new("◀").size(15.0))).clicked() { let _ = OpenWebifClient::send_remote_key(b, "KEY_LEFT"); }
                     if ui.add_sized(btn_size, egui::Button::new(RichText::new("OK").strong())).clicked() { let _ = OpenWebifClient::send_remote_key(b, "KEY_OK"); }
-                    if ui.add_sized(btn_size, egui::Button::new("▶")).clicked() { let _ = OpenWebifClient::send_remote_key(b, "KEY_RIGHT"); }
+                    if ui.add_sized(btn_size, egui::Button::new(RichText::new("▶").size(15.0))).clicked() { let _ = OpenWebifClient::send_remote_key(b, "KEY_RIGHT"); }
                 });
                 ui.horizontal(|ui| {
                     ui.add_sized(btn_size, egui::Label::new(""));
-                    if ui.add_sized(btn_size, egui::Button::new("▼")).clicked() { let _ = OpenWebifClient::send_remote_key(b, "KEY_DOWN"); }
+                    if ui.add_sized(btn_size, egui::Button::new(RichText::new("▼").size(15.0))).clicked() { let _ = OpenWebifClient::send_remote_key(b, "KEY_DOWN"); }
                     ui.add_sized(btn_size, egui::Label::new(""));
                 });
 
@@ -195,7 +195,7 @@ impl RemoteView {
                     if ui.add_sized(med_btn, egui::Button::new("⏸")).clicked() { let _ = OpenWebifClient::send_remote_key(b, "KEY_PAUSE"); }
                     if ui.add_sized(med_btn, egui::Button::new("⏩")).clicked() { let _ = OpenWebifClient::send_remote_key(b, "KEY_FASTFORWARD"); }
                     if ui.add_sized(med_btn, egui::Button::new("■")).clicked() { let _ = OpenWebifClient::send_remote_key(b, "KEY_STOP"); }
-                    if ui.add_sized(med_btn, egui::Button::new(RichText::new("●").color(Color32::RED))).clicked() { let _ = OpenWebifClient::send_remote_key(b, "KEY_RECORD"); }
+                    if ui.add_sized(med_btn, egui::Button::new(RichText::new("REC").color(Color32::RED).strong())).clicked() { let _ = OpenWebifClient::send_remote_key(b, "KEY_RECORD"); }
                 });
             });
 

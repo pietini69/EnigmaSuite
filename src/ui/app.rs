@@ -46,7 +46,7 @@ impl Default for EnigmaSuiteApp {
             Self::launch_menu_app();
         }
 
-        Self {
+        let mut app = Self {
             boxes,
             active_box_id,
             selected_tab: prefs.selected_tab,
@@ -61,7 +61,17 @@ impl Default for EnigmaSuiteApp {
             bootlogo_view: BootlogoView::default(),
             image_view: ImageView::default(),
             support_view: SupportView::default(),
+        };
+
+        // Query active box on startup if distro or model is missing
+        if let Some(b) = app.active_box_mut() {
+            if b.distro.is_none() || b.model.is_none() {
+                let _ = OpenWebifClient::test_connection(b);
+                BoxStorage::save_boxes(&app.boxes);
+            }
         }
+
+        app
     }
 }
 
@@ -169,6 +179,10 @@ impl EnigmaSuiteApp {
 
 impl eframe::App for EnigmaSuiteApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        // Enforce consistent modern light theme
+        ctx.set_visuals(egui::Visuals::light());
+        crate::ui::configure_fonts(ctx);
+
         // Top Bar
         TopBottomPanel::top("top_panel").show(ctx, |ui| {
             ui.add_space(4.0);
@@ -183,13 +197,13 @@ impl eframe::App for EnigmaSuiteApp {
                 let current_name = self.active_box().map(|b| b.name.as_str()).unwrap_or("Ei valittu");
                 let is_online = self.active_box().map(|b| b.is_online).unwrap_or(false);
 
-                let dot = if is_online { "🟢" } else { "⚪" };
+                let dot = if is_online { "•" } else { "–" };
                 let combo_label = format!("{} {}", dot, current_name);
 
                 let mut changed_box = None;
                 egui::ComboBox::from_id_salt("top_active_box_combo").selected_text(combo_label).show_ui(ui, |ui| {
                     for b in &self.boxes {
-                        let dot = if b.is_online { "🟢" } else { "⚪" };
+                        let dot = if b.is_online { "•" } else { "–" };
                         let label = format!("{} {}", dot, b.name);
                         let is_sel = self.active_box_id.as_deref() == Some(&b.id);
                         if ui.selectable_label(is_sel, label).clicked() {
@@ -313,7 +327,9 @@ impl eframe::App for EnigmaSuiteApp {
                     self.sync_view.render(ui, &self.boxes, self.language);
                 }
                 NavigationTab::Bootlogo => {
-                    self.bootlogo_view.render(ui, active_box.as_ref(), self.language);
+                    if self.bootlogo_view.render(ui, active_box.as_ref(), self.language) {
+                        self.refresh_active_box();
+                    }
                 }
                 NavigationTab::ImageManager => {
                     self.image_view.render(ui, active_box.as_ref(), self.language);

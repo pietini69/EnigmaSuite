@@ -23,43 +23,118 @@ impl OpenWebifClient {
         req
     }
 
-    /// Fetches receiver info from /api/about
+    /// Fetches receiver info from /api/about with fallback to /web/deviceinfo
     pub fn test_connection(b: &mut EnigmaBox) -> Result<(), String> {
-        let resp = Self::build_get(b, "/api/about")
-            .call()
-            .map_err(|e| format!("Yhteysvirhe: {}", e))?;
+        // Try /api/about (JSON)
+        if let Ok(resp) = Self::build_get(b, "/api/about").call() {
+            if let Ok(val) = resp.into_json::<Value>() {
+                let info = val.get("info").unwrap_or(&val);
 
-        let val: Value = resp.into_json().map_err(|e| format!("JSON-virhe: {}", e))?;
-        let info = val.get("info").unwrap_or(&val);
+                if let Some(model) = info.get("model").and_then(|v| v.as_str()) {
+                    b.model = Some(model.to_string());
+                }
 
-        if let Some(model) = info.get("model").and_then(|v| v.as_str()) {
-            b.model = Some(model.to_string());
+                let mut detected_distro: Option<String> = None;
+
+                // 1. Check friendlyimagedistro first (e.g. "OpenATV", "OpenPLi")
+                if let Some(d) = info.get("friendlyimagedistro").and_then(|v| v.as_str()).filter(|s| !s.is_empty()) {
+                    detected_distro = Some(d.to_string());
+                } else if let Some(d) = info.get("imagedistro")
+                    .or_else(|| info.get("distro"))
+                    .or_else(|| info.get("image"))
+                    .or_else(|| info.get("image_name"))
+                    .and_then(|v| v.as_str())
+                    .filter(|s| !s.is_empty())
+                {
+                    let d_clean = match d.to_lowercase().as_str() {
+                        "openatv" => "OpenATV".to_string(),
+                        "openpli" => "OpenPLi".to_string(),
+                        "vti" => "VTi".to_string(),
+                        "pure2" => "PurE2".to_string(),
+                        "openvix" => "OpenViX".to_string(),
+                        "blackhole" => "BlackHole".to_string(),
+                        _ => d.to_string(),
+                    };
+                    detected_distro = Some(d_clean);
+                }
+
+                // 2. VTi & older images check: inspect oever, imagever, enigmaver
+                if detected_distro.is_none() {
+                    let oever = info.get("oever").and_then(|v| v.as_str()).unwrap_or("");
+                    let imagever = info.get("imagever").and_then(|v| v.as_str()).unwrap_or("");
+                    let enigmaver = info.get("enigmaver").and_then(|v| v.as_str()).unwrap_or("");
+                    let combined = format!("{} {} {}", oever, imagever, enigmaver).to_lowercase();
+
+                    if combined.contains("vti") {
+                        detected_distro = Some("VTi".to_string());
+                    } else if combined.contains("openatv") || combined.contains("atv") {
+                        detected_distro = Some("OpenATV".to_string());
+                    } else if combined.contains("openpli") || combined.contains("pli") {
+                        detected_distro = Some("OpenPLi".to_string());
+                    } else if combined.contains("pure2") {
+                        detected_distro = Some("PurE2".to_string());
+                    } else if combined.contains("blackhole") || combined.contains("black hole") {
+                        detected_distro = Some("BlackHole".to_string());
+                    } else if combined.contains("openvix") || combined.contains("vix") {
+                        detected_distro = Some("OpenViX".to_string());
+                    }
+                }
+
+                if let Some(d) = detected_distro {
+                    b.distro = Some(d);
+                }
+
+                // Tuners
+                if let Some(tuners_arr) = info.get("tuners").and_then(|v| v.as_array()) {
+                    let mut list = Vec::new();
+                    for t in tuners_arr {
+                        if let Some(name) = t.get("name").and_then(|v| v.as_str()) {
+                            let type_name = t.get("type").and_then(|v| v.as_str()).unwrap_or("");
+                            list.push(TunerInfo {
+                                name: name.to_string(),
+                                tuner_type: type_name.to_string(),
+                            });
+                        }
+                    }
+                    b.tuners = list;
+                }
+
+                b.is_online = true;
+                return Ok(());
+            }
         }
-        if let Some(distro) = info.get("imagedistro")
-            .or_else(|| info.get("friendlyimagedistro"))
-            .or_else(|| info.get("distro"))
-            .and_then(|v| v.as_str())
-        {
-            b.distro = Some(distro.to_string());
-        }
 
-        // Tuners
-        if let Some(tuners_arr) = info.get("tuners").and_then(|v| v.as_array()) {
-            let mut list = Vec::new();
-            for t in tuners_arr {
-                if let Some(name) = t.get("name").and_then(|v| v.as_str()) {
-                    let type_name = t.get("type").and_then(|v| v.as_str()).unwrap_or("");
-                    list.push(TunerInfo {
-                        name: name.to_string(),
-                        tuner_type: type_name.to_string(),
-                    });
+        // Fallback: /web/deviceinfo (XML format standard across all Enigma2 versions)
+        if let Ok(xml_resp) = Self::build_get(b, "/web/deviceinfo").call() {
+            if let Ok(xml_str) = xml_resp.into_string() {
+                if xml_str.contains("<e2deviceinfo>") {
+                    if let Some(start) = xml_str.find("<e2devicename>") {
+                        if let Some(end) = xml_str[start..].find("</e2devicename>") {
+                            let dev = &xml_str[start + 14..start + end];
+                            if !dev.is_empty() {
+                                b.model = Some(dev.to_string());
+                            }
+                        }
+                    }
+                    let xml_lower = xml_str.to_lowercase();
+                    if xml_lower.contains("vti") {
+                        b.distro = Some("VTi".to_string());
+                    } else if xml_lower.contains("openatv") {
+                        b.distro = Some("OpenATV".to_string());
+                    } else if xml_lower.contains("openpli") {
+                        b.distro = Some("OpenPLi".to_string());
+                    } else if xml_lower.contains("pure2") {
+                        b.distro = Some("PurE2".to_string());
+                    } else if xml_lower.contains("blackhole") {
+                        b.distro = Some("BlackHole".to_string());
+                    }
+                    b.is_online = true;
+                    return Ok(());
                 }
             }
-            b.tuners = list;
         }
 
-        b.is_online = true;
-        Ok(())
+        Err("Yhteys epäonnistui: Vastaanotin ei vastannut /api/about tai /web/deviceinfo -kyselyyn.".to_string())
     }
 
     /// Fetches current playback info from /api/getcurrent

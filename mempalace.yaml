@@ -1,0 +1,13 @@
+wing: enigmasuite
+rooms:
+- name: src
+  description: Source code files from src/
+  keywords:
+  - src
+- name: scripts
+  description: Build and packaging scripts
+  keywords:
+  - scripts
+- name: general
+  description: Documentation, configs and project files
+  keywords: []

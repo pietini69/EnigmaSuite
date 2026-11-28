@@ -409,18 +409,19 @@ impl eframe::App for EnigmaTrayApp {
             }
         }
 
-        // Sleek Dark Nordic Styling
-        let mut visuals = egui::Visuals::dark();
-        visuals.panel_fill = Color32::from_rgb(15, 23, 42); // #0F172A
-        visuals.window_fill = Color32::from_rgb(15, 23, 42);
-        visuals.window_stroke = Stroke::new(1.0_f32, Color32::from_rgb(51, 65, 85)); // #334155
+        // Clean Modern Light Theme
+        let mut visuals = egui::Visuals::light();
+        visuals.panel_fill = Color32::from_rgb(248, 250, 252); // #F8FAFC
+        visuals.window_fill = Color32::from_rgb(248, 250, 252);
+        visuals.window_stroke = Stroke::new(1.0_f32, Color32::from_rgb(203, 213, 225)); // #CBD5E1
         ctx.set_visuals(visuals);
+        crate::ui::configure_fonts(ctx);
 
         ctx.request_repaint_after(Duration::from_millis(500));
 
         // Frameless Popover Layout
         egui::CentralPanel::default()
-            .frame(Frame::NONE.fill(Color32::from_rgb(15, 23, 42)).inner_margin(Margin::same(12)))
+            .frame(Frame::NONE.fill(Color32::from_rgb(248, 250, 252)).inner_margin(Margin::same(12)))
             .show(ctx, |ui| {
                 self.render_header(ui, ctx);
                 ui.add_space(8.0);
@@ -460,7 +461,7 @@ impl EnigmaTrayApp {
                     RichText::new("📺 EnigmaMenu")
                         .strong()
                         .size(15.0)
-                        .color(Color32::from_rgb(56, 189, 248)),
+                        .color(Color32::from_rgb(37, 99, 235)),
                 )
                 .sense(egui::Sense::drag()),
             );
@@ -480,23 +481,23 @@ impl EnigmaTrayApp {
                         }
                     });
             } else {
-                ui.label(RichText::new(&active_name).size(12.0).color(Color32::from_rgb(203, 213, 225)));
+                ui.label(RichText::new(&active_name).size(12.0).color(Color32::from_rgb(51, 65, 85)));
             }
 
             if is_standby {
-                let wake_btn = ui.button(RichText::new("⚡ Valmiustila").size(10.5).color(Color32::from_rgb(234, 179, 8)))
+                let wake_btn = ui.button(RichText::new("⚡ Valmiustila").size(10.5).color(Color32::from_rgb(217, 119, 6)))
                     .on_hover_text("Boksi on valmiustilassa. Klikkaa herättääksesi!");
                 if wake_btn.clicked() {
                     do_header_power = true;
                 }
             } else if has_playback {
-                let sleep_btn = ui.button(RichText::new(format!("• {}", active_ip)).size(10.5).color(Color32::from_rgb(34, 197, 94)))
+                let sleep_btn = ui.button(RichText::new(format!("• {}", active_ip)).size(10.5).color(Color32::from_rgb(22, 163, 74)))
                     .on_hover_text("Boksi on päällä. Klikkaa asettaaksesi valmiustilaan (Standby)!");
                 if sleep_btn.clicked() {
                     do_header_power = true;
                 }
             } else {
-                ui.label(RichText::new("• Yhdistetään...").size(10.5).color(Color32::from_rgb(239, 68, 68)));
+                ui.label(RichText::new("• Yhdistetään...").size(10.5).color(Color32::from_rgb(220, 38, 38)));
             }
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -551,17 +552,19 @@ impl EnigmaTrayApp {
         let mut do_set_vol = None;
 
         Frame::NONE
-            .fill(Color32::from_rgb(30, 41, 59))
-            .stroke(Stroke::new(1.0_f32, Color32::from_rgb(51, 65, 85)))
+            .fill(Color32::WHITE)
+            .stroke(Stroke::new(1.0_f32, Color32::from_rgb(226, 232, 240)))
             .corner_radius(CornerRadius::same(8))
             .inner_margin(Margin::same(10))
             .show(ui, |ui| {
                 if let Some(pb) = pb_opt {
                     if pb.is_standby {
                         ui.horizontal(|ui| {
-                            ui.label(RichText::new("⚡ Vastaanotin on valmiustilassa").strong().size(13.5).color(Color32::from_rgb(234, 179, 8)));
+                            ui.label(RichText::new("⚡ Vastaanotin on valmiustilassa").strong().size(13.5).color(Color32::from_rgb(217, 119, 6)));
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                if ui.button(RichText::new("⚡ Herätä boksi").strong().color(Color32::WHITE)).clicked() {
+                                let wake_btn = egui::Button::new(RichText::new("⚡ Herätä boksi").strong().color(Color32::WHITE))
+                                    .fill(Color32::from_rgb(37, 99, 235));
+                                if ui.add(wake_btn).clicked() {
                                     do_wake = true;
                                 }
                             });
@@ -576,17 +579,19 @@ impl EnigmaTrayApp {
                         } else {
                             "Ei valittua kanavaa"
                         };
-                        ui.label(RichText::new(ch_name).strong().size(14.0).color(Color32::from_rgb(56, 189, 248)));
+                        ui.label(RichText::new(ch_name).strong().size(14.0).color(Color32::from_rgb(37, 99, 235)));
 
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if ui.button(RichText::new("▶ Katso VLC").strong().color(Color32::WHITE))
+                            let vlc_btn = egui::Button::new(RichText::new("▶ Katso VLC").strong().color(Color32::WHITE))
+                                .fill(Color32::from_rgb(22, 163, 74));
+                            if ui.add(vlc_btn)
                                 .on_hover_text("Käynnistä suoratoisto VLC-soittimessa")
                                 .clicked()
                             {
                                 do_stream = Some((pb.service_ref.clone(), pb.channel_name.clone()));
                             }
 
-                            if ui.button(RichText::new("⚡ Valmiustila").size(11.0).color(Color32::from_rgb(234, 179, 8)))
+                            if ui.button(RichText::new("⚡ Valmiustila").size(11.0).color(Color32::from_rgb(217, 119, 6)))
                                 .on_hover_text("Aseta vastaanotin valmiustilaan (Standby)")
                                 .clicked()
                             {
@@ -597,7 +602,7 @@ impl EnigmaTrayApp {
 
                     // Event Title
                     if !pb.event_title.is_empty() {
-                        ui.label(RichText::new(&pb.event_title).strong().size(13.0).color(Color32::WHITE));
+                        ui.label(RichText::new(&pb.event_title).strong().size(13.0).color(Color32::from_rgb(15, 23, 42)));
                     }
 
                     // Progress Bar
@@ -609,14 +614,14 @@ impl EnigmaTrayApp {
                         ui.add(bar);
 
                         let rem_min = pb.remaining_sec / 60;
-                        ui.label(RichText::new(format!("Jäljellä n. {} min", rem_min)).size(10.5).color(Color32::from_rgb(148, 163, 184)));
+                        ui.label(RichText::new(format!("Jäljellä n. {} min", rem_min)).size(10.5).color(Color32::from_rgb(100, 116, 139)));
                     }
 
                     ui.add_space(4.0);
 
                     // Quick controls row
                     ui.horizontal(|ui| {
-                        if ui.button(RichText::new("• Tallenna heti").size(11.0).color(Color32::from_rgb(239, 68, 68))).clicked() {
+                        if ui.button(RichText::new("• Tallenna heti").size(11.0).color(Color32::from_rgb(220, 38, 38))).clicked() {
                             do_record = true;
                         }
 
@@ -632,7 +637,7 @@ impl EnigmaTrayApp {
                         }
 
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if ui.button(RichText::new("⚡ Valmiustilaan").size(11.0).color(Color32::from_rgb(234, 179, 8)))
+                            if ui.button(RichText::new("⚡ Valmiustilaan").size(11.0).color(Color32::from_rgb(217, 119, 6)))
                                 .on_hover_text("Sammuta / Aseta boksi valmiustilaan")
                                 .clicked()
                             {
@@ -642,7 +647,7 @@ impl EnigmaTrayApp {
                     });
                 } else {
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("Haetaan toistotietoja...").color(Color32::from_rgb(148, 163, 184)));
+                        ui.label(RichText::new("Haetaan toistotietoja...").color(Color32::from_rgb(100, 116, 139)));
                         ui.spinner();
                     });
                 }
@@ -729,7 +734,7 @@ impl EnigmaTrayApp {
             if self.is_loading_epg {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.spinner();
-                    ui.label(RichText::new("Ladataan EPG...").size(10.0).color(Color32::from_rgb(148, 163, 184)));
+                    ui.label(RichText::new("Ladataan EPG...").size(10.0).color(Color32::from_rgb(100, 116, 139)));
                 });
             }
         });
@@ -793,9 +798,9 @@ impl EnigmaTrayApp {
                             ui.spinner();
                             ui.label("Ladataan EPG-tietoja vastaanottimelta...");
                         } else if self.selected_channel_sref.is_empty() {
-                            ui.label(RichText::new("Valitse kanava yltä nähdäksesi ohjelmatiedot.").color(Color32::from_rgb(148, 163, 184)));
+                            ui.label(RichText::new("Valitse kanava yltä nähdäksesi ohjelmatiedot.").color(Color32::from_rgb(100, 116, 139)));
                         } else {
-                            ui.label(RichText::new("Ei tulevia ohjelmatietoja saatavilla tälle kanavalle.").color(Color32::from_rgb(148, 163, 184)));
+                            ui.label(RichText::new("Ei tulevia ohjelmatietoja saatavilla tälle kanavalle.").color(Color32::from_rgb(100, 116, 139)));
                         }
                     });
                     return;
@@ -809,31 +814,31 @@ impl EnigmaTrayApp {
 
                     Frame::NONE
                         .fill(if is_expanded {
-                            Color32::from_rgb(30, 41, 59)
+                            Color32::from_rgb(241, 245, 249)
                         } else {
-                            Color32::from_rgb(20, 29, 47)
+                            Color32::WHITE
                         })
-                        .stroke(Stroke::new(0.8_f32, if is_scheduled { Color32::from_rgb(34, 197, 94) } else { Color32::from_rgb(39, 51, 74) }))
+                        .stroke(Stroke::new(0.8_f32, if is_scheduled { Color32::from_rgb(22, 163, 74) } else { Color32::from_rgb(226, 232, 240) }))
                         .corner_radius(CornerRadius::same(6))
                         .inner_margin(Margin::same(8))
                         .show(ui, |ui| {
                             ui.horizontal(|ui| {
                                 let time_str = ev.time_range_str();
                                 if !time_str.is_empty() {
-                                    ui.label(RichText::new(time_str).strong().size(11.5).color(Color32::from_rgb(56, 189, 248)));
+                                    ui.label(RichText::new(time_str).strong().size(11.5).color(Color32::from_rgb(37, 99, 235)));
                                 } else if !ev.date.is_empty() {
-                                    ui.label(RichText::new(&ev.date).size(11.0).color(Color32::from_rgb(56, 189, 248)));
+                                    ui.label(RichText::new(&ev.date).size(11.0).color(Color32::from_rgb(37, 99, 235)));
                                 }
 
                                 if ev.duration_sec > 0 {
-                                    ui.label(RichText::new(format!("({} min)", ev.duration_sec / 60)).size(10.0).color(Color32::from_rgb(148, 163, 184)));
+                                    ui.label(RichText::new(format!("({} min)", ev.duration_sec / 60)).size(10.0).color(Color32::from_rgb(100, 116, 139)));
                                 }
 
                                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                     if is_scheduled {
-                                        ui.label(RichText::new("✔ Ajastettu").size(11.0).color(Color32::from_rgb(34, 197, 94)));
+                                        ui.label(RichText::new("✔ Ajastettu").size(11.0).color(Color32::from_rgb(22, 163, 74)));
                                     } else {
-                                        let rec_btn = ui.button(RichText::new("• Ajasta").size(10.5).color(Color32::from_rgb(239, 68, 68)))
+                                        let rec_btn = ui.button(RichText::new("• Ajasta").size(10.5).color(Color32::from_rgb(220, 38, 38)))
                                             .on_hover_text("Ajasta tallennus tälle ohjelmalle vastaanottimeen");
                                         if rec_btn.clicked() {
                                             let target_sref = if !ev.sref.is_empty() { ev.sref.clone() } else { self.selected_channel_sref.clone() };
@@ -843,7 +848,7 @@ impl EnigmaTrayApp {
                                 });
                             });
 
-                            let title_btn = ui.selectable_label(is_expanded, RichText::new(&ev.title).strong().size(12.5).color(Color32::WHITE));
+                            let title_btn = ui.selectable_label(is_expanded, RichText::new(&ev.title).strong().size(12.5).color(Color32::from_rgb(15, 23, 42)));
                             if title_btn.clicked() {
                                 toggle_expanded = Some(if is_expanded { None } else { Some(ev.id) });
                             }
@@ -852,7 +857,7 @@ impl EnigmaTrayApp {
                                 ui.add_space(4.0);
                                 let desc = ev.full_description();
                                 if !desc.is_empty() {
-                                    ui.label(RichText::new(desc).size(11.0).color(Color32::from_rgb(203, 213, 225)));
+                                    ui.label(RichText::new(desc).size(11.0).color(Color32::from_rgb(51, 65, 85)));
                                 } else {
                                     ui.label(RichText::new("Ei tarkempia ohjelmatietoja saatavilla.").size(10.5).italics().color(Color32::from_rgb(148, 163, 184)));
                                 }
@@ -890,13 +895,13 @@ impl EnigmaTrayApp {
                 for c in &chans {
                     let is_active = selected_sref == c.s_ref;
                     Frame::NONE
-                        .fill(if is_active { Color32::from_rgb(30, 41, 59) } else { Color32::from_rgb(20, 29, 47) })
-                        .stroke(Stroke::new(0.6_f32, Color32::from_rgb(51, 65, 85)))
+                        .fill(if is_active { Color32::from_rgb(239, 246, 255) } else { Color32::WHITE })
+                        .stroke(Stroke::new(0.6_f32, if is_active { Color32::from_rgb(191, 219, 254) } else { Color32::from_rgb(226, 232, 240) }))
                         .corner_radius(CornerRadius::same(6))
                         .inner_margin(Margin::same(6))
                         .show(ui, |ui| {
                             ui.horizontal(|ui| {
-                                ui.label(RichText::new(&c.name).strong().size(12.5).color(Color32::WHITE));
+                                ui.label(RichText::new(&c.name).strong().size(12.5).color(Color32::from_rgb(15, 23, 42)));
 
                                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                     if ui.button(RichText::new("▶ VLC").size(10.5)).clicked() {
@@ -954,23 +959,23 @@ impl EnigmaTrayApp {
                 if timers.is_empty() {
                     ui.add_space(20.0);
                     ui.vertical_centered(|ui| {
-                        ui.label(RichText::new("Ei aktiivisia ajastuksia vastaanottimessa.").color(Color32::from_rgb(148, 163, 184)));
+                        ui.label(RichText::new("Ei aktiivisia ajastuksia vastaanottimessa.").color(Color32::from_rgb(100, 116, 139)));
                     });
                     return;
                 }
 
                 for t in &timers {
                     Frame::NONE
-                        .fill(Color32::from_rgb(20, 29, 47))
-                        .stroke(Stroke::new(0.6_f32, Color32::from_rgb(51, 65, 85)))
+                        .fill(Color32::WHITE)
+                        .stroke(Stroke::new(0.6_f32, Color32::from_rgb(226, 232, 240)))
                         .corner_radius(CornerRadius::same(6))
                         .inner_margin(Margin::same(8))
                         .show(ui, |ui| {
                             ui.horizontal(|ui| {
-                                ui.label(RichText::new(&t.name).strong().size(12.0).color(Color32::WHITE));
+                                ui.label(RichText::new(&t.name).strong().size(12.0).color(Color32::from_rgb(15, 23, 42)));
 
                                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                    if ui.button(RichText::new("✖").size(11.0).color(Color32::from_rgb(239, 68, 68))).on_hover_text("Poista ajastus").clicked() {
+                                    if ui.button(RichText::new("✖").size(11.0).color(Color32::from_rgb(220, 38, 38))).on_hover_text("Poista ajastus").clicked() {
                                         to_delete = Some((t.service_ref.clone(), t.begin, t.end));
                                     }
                                 });
@@ -978,12 +983,12 @@ impl EnigmaTrayApp {
 
                             ui.horizontal(|ui| {
                                 if !t.service_name.is_empty() {
-                                    ui.label(RichText::new(&t.service_name).size(10.5).color(Color32::from_rgb(56, 189, 248)));
+                                    ui.label(RichText::new(&t.service_name).size(10.5).color(Color32::from_rgb(37, 99, 235)));
                                 }
                                 if t.begin > 0 {
                                     if let Some(dt) = DateTime::from_timestamp(t.begin, 0) {
                                         let local: DateTime<Local> = DateTime::from(dt);
-                                        ui.label(RichText::new(local.format("%d.%m. klo %H:%M").to_string()).size(10.5).color(Color32::from_rgb(148, 163, 184)));
+                                        ui.label(RichText::new(local.format("%d.%m. klo %H:%M").to_string()).size(10.5).color(Color32::from_rgb(100, 116, 139)));
                                     }
                                 }
                             });
@@ -1007,68 +1012,86 @@ impl EnigmaTrayApp {
         let mut toggle_power = false;
         let mut toggle_mute = false;
 
+        let btn_size = egui::vec2(68.0, 30.0);
+
         ui.vertical_centered(|ui| {
             ui.horizontal(|ui| {
-                if ui.button(RichText::new("⚡ Virta / Valmiustila").strong().color(Color32::from_rgb(239, 68, 68))).clicked() {
+                ui.add_space((ui.available_width() - 220.0).max(0.0) / 2.0);
+                if ui.add_sized(egui::vec2(130.0, 30.0), egui::Button::new(RichText::new("⚡ Valmiustila").strong().color(Color32::from_rgb(220, 38, 38)))).clicked() {
                     toggle_power = true;
                 }
-                if ui.button(RichText::new("🔇 Mykistys").color(Color32::WHITE)).clicked() {
+                if ui.add_sized(egui::vec2(80.0, 30.0), egui::Button::new("🔇 Mykistys")).clicked() {
                     toggle_mute = true;
                 }
             });
 
-            ui.add_space(10.0);
+            ui.add_space(8.0);
 
-            if ui.button(RichText::new("Ylös").size(12.0)).clicked() {
-                key_to_send = Some("KEY_UP");
-            }
+            // D-Pad navigation
+            ui.horizontal(|ui| {
+                ui.add_space((ui.available_width() - (btn_size.x * 3.0 + 8.0)).max(0.0) / 2.0);
+                ui.add_sized(btn_size, egui::Label::new(""));
+                if ui.add_sized(btn_size, egui::Button::new(RichText::new("▲").size(15.0))).clicked() {
+                    key_to_send = Some("KEY_UP");
+                }
+                ui.add_sized(btn_size, egui::Label::new(""));
+            });
 
             ui.horizontal(|ui| {
-                if ui.button(RichText::new("◀ Vasen").size(12.0)).clicked() {
+                ui.add_space((ui.available_width() - (btn_size.x * 3.0 + 8.0)).max(0.0) / 2.0);
+                if ui.add_sized(btn_size, egui::Button::new(RichText::new("◀").size(15.0))).clicked() {
                     key_to_send = Some("KEY_LEFT");
                 }
-                if ui.button(RichText::new("  OK  ").strong().size(13.0).color(Color32::from_rgb(56, 189, 248))).clicked() {
+                if ui.add_sized(btn_size, egui::Button::new(RichText::new("OK").strong().color(Color32::from_rgb(37, 99, 235)))).clicked() {
                     key_to_send = Some("KEY_OK");
                 }
-                if ui.button(RichText::new("Oikea ▶").size(12.0)).clicked() {
+                if ui.add_sized(btn_size, egui::Button::new(RichText::new("▶").size(15.0))).clicked() {
                     key_to_send = Some("KEY_RIGHT");
                 }
             });
 
-            if ui.button(RichText::new("Alas").size(12.0)).clicked() {
-                key_to_send = Some("KEY_DOWN");
-            }
-
-            ui.add_space(10.0);
-
             ui.horizontal(|ui| {
-                if ui.button("CH -").clicked() {
+                ui.add_space((ui.available_width() - (btn_size.x * 3.0 + 8.0)).max(0.0) / 2.0);
+                ui.add_sized(btn_size, egui::Label::new(""));
+                if ui.add_sized(btn_size, egui::Button::new(RichText::new("▼").size(15.0))).clicked() {
+                    key_to_send = Some("KEY_DOWN");
+                }
+                ui.add_sized(btn_size, egui::Label::new(""));
+            });
+
+            ui.add_space(8.0);
+
+            let row_btn_size = egui::vec2(58.0, 28.0);
+            ui.horizontal(|ui| {
+                ui.add_space((ui.available_width() - (row_btn_size.x * 4.0 + 12.0)).max(0.0) / 2.0);
+                if ui.add_sized(row_btn_size, egui::Button::new("CH -")).clicked() {
                     key_to_send = Some("KEY_CHANNELDOWN");
                 }
-                if ui.button("CH +").clicked() {
+                if ui.add_sized(row_btn_size, egui::Button::new("CH +")).clicked() {
                     key_to_send = Some("KEY_CHANNELUP");
                 }
-                if ui.button("Vol -").clicked() {
+                if ui.add_sized(row_btn_size, egui::Button::new("Vol -")).clicked() {
                     key_to_send = Some("KEY_VOLUMEDOWN");
                 }
-                if ui.button("Vol +").clicked() {
+                if ui.add_sized(row_btn_size, egui::Button::new("Vol +")).clicked() {
                     key_to_send = Some("KEY_VOLUMEUP");
                 }
             });
 
-            ui.add_space(6.0);
+            ui.add_space(4.0);
 
             ui.horizontal(|ui| {
-                if ui.button("Exit").clicked() {
+                ui.add_space((ui.available_width() - (row_btn_size.x * 4.0 + 12.0)).max(0.0) / 2.0);
+                if ui.add_sized(row_btn_size, egui::Button::new("Poistu")).clicked() {
                     key_to_send = Some("KEY_EXIT");
                 }
-                if ui.button("Info").clicked() {
+                if ui.add_sized(row_btn_size, egui::Button::new("Info")).clicked() {
                     key_to_send = Some("KEY_INFO");
                 }
-                if ui.button("Menu").clicked() {
+                if ui.add_sized(row_btn_size, egui::Button::new("Valikko")).clicked() {
                     key_to_send = Some("KEY_MENU");
                 }
-                if ui.button("EPG").clicked() {
+                if ui.add_sized(row_btn_size, egui::Button::new("EPG")).clicked() {
                     key_to_send = Some("KEY_EPG");
                 }
             });
@@ -1096,7 +1119,7 @@ impl EnigmaTrayApp {
         ui.horizontal(|ui| {
             if let Some((msg, time, is_err)) = &self.status_message {
                 if time.elapsed() < Duration::from_secs(4) {
-                    let col = if *is_err { Color32::from_rgb(239, 68, 68) } else { Color32::from_rgb(34, 197, 94) };
+                    let col = if *is_err { Color32::from_rgb(220, 38, 38) } else { Color32::from_rgb(22, 163, 74) };
                     ui.label(RichText::new(msg).size(11.0).color(col));
                 }
             }

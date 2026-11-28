@@ -132,7 +132,7 @@ impl TimersView {
                                     ui.label(RichText::new(&t.name).strong().color(Color32::from_rgb(37, 99, 235)));
                                     ui.label(format!("Kanava: {}", t.service_name));
                                     
-                                    if ui.small_button("❌ Poista").clicked() {
+                                    if ui.small_button("✖ Poista").clicked() {
                                         to_delete = Some((t.service_ref.clone(), t.begin, t.end));
                                     }
                                 });
@@ -205,7 +205,7 @@ impl TimersView {
                                     let status_badge = if at.enabled { "Käytössä" } else { "Pois päältä" };
                                     ui.colored_label(if at.enabled { Color32::GREEN } else { Color32::GRAY }, status_badge);
 
-                                    if ui.small_button("❌ Poista").clicked() {
+                                    if ui.small_button("✖ Poista").clicked() {
                                         to_delete = Some(at.id.clone());
                                     }
                                 });
@@ -280,7 +280,7 @@ impl TimersView {
                                         let stream_url = b.stream_url(&m.service_ref);
                                         crate::services::MediaPlayer::play_stream(&stream_url, &m.name);
                                     }
-                                    if ui.small_button("❌ Poista").clicked() {
+                                    if ui.small_button("✖ Poista").clicked() {
                                         to_delete_sref = Some(m.service_ref.clone());
                                     }
                                 });

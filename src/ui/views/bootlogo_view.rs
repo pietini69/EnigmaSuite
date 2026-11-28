@@ -91,7 +91,9 @@ impl BootlogoView {
         Ok(())
     }
 
-    pub fn render(&mut self, ui: &mut Ui, active_box: Option<&EnigmaBox>, _lang: Language) {
+    pub fn render(&mut self, ui: &mut Ui, active_box: Option<&EnigmaBox>, _lang: Language) -> bool {
+        let mut refresh_requested = false;
+
         ui.heading("🎨 Käynnistyskuvien hallinta (MVI Bootlogo Studio)");
         ui.label("Luo, muunna ja asenna kustomoituja käynnistys- ja taustakuvia (bootlogo.mvi) suoraan digiboksiin.");
         ui.add_space(8.0);
@@ -100,7 +102,7 @@ impl BootlogoView {
             Some(b) => b,
             None => {
                 ui.colored_label(Color32::YELLOW, "Valitse aktiivinen boksi 'Boksin hallinta' -välilehdeltä käyttääksesi toimintoja.");
-                return;
+                return false;
             }
         };
 
@@ -295,6 +297,12 @@ impl BootlogoView {
                                 }
                             }
                         });
+
+                    if b.distro.is_none() {
+                        if ui.button("🔄 Tunnista jakelu").on_hover_text("Hae vastaanottimen ohjelmisto (distro) verkosta").clicked() {
+                            refresh_requested = true;
+                        }
+                    }
                 });
 
                 if self.selected_preset == EnigmaImagePreset::Custom {
@@ -507,5 +515,7 @@ impl BootlogoView {
                 }
             });
         });
+
+        refresh_requested
     }
 }
