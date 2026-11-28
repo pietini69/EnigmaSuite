@@ -62,8 +62,8 @@ impl BoxStorage {
 
         // Default initial boxes if none exist
         vec![
-            EnigmaBox::new("Vu+ Duo 4K SE", "192.168.68.79"),
-            EnigmaBox::new("Vu+ Duo4kLite", "192.168.68.84"),
+            EnigmaBox::new("Vu+ Duo 4K SE", "192.168.68.52"),
+            EnigmaBox::new("Vu+ Duo4kLite", "192.168.68.59"),
         ]
     }
 
