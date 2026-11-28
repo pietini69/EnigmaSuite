@@ -26,7 +26,7 @@ impl SupportView {
 
         ui.group(|ui| {
             ui.label(RichText::new("EnigmaSuite V2").size(20.0).strong().color(Color32::from_rgb(59, 130, 246)));
-            ui.label(RichText::new("Versio 2.0.0 (Rust Native)").size(13.0).color(Color32::GRAY));
+            ui.label(RichText::new(format!("Versio {} (Rust Native)", env!("CARGO_PKG_VERSION"))).size(13.0).color(Color32::GRAY));
             ui.label("Kehittäjä: Niko Pietinen");
             ui.add_space(6.0);
             ui.label("EnigmaSuite on moderni, huippunopea ja monialustainen hallintasovellus Enigma2-digibokseille (OpenATV, VTi, OpenPLi, PurE2 jne.).");

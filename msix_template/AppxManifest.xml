@@ -9,7 +9,7 @@
   <Identity
     Name="NikoPietinen.EnigmaSuite"
     Publisher="CN=4A9BCEDB-AE43-4458-8D7F-93B903D8A60F"
-    Version="2.0.0.0"
+    Version="2.0.1.0"
     ProcessorArchitecture="x64" />
 
   <Properties>

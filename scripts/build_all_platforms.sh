@@ -56,28 +56,30 @@ fi
 
 # 3. Linux x86_64
 echo "==> 3/3 Building Linux x86_64..."
-if command -v cargo-zigbuild &>/dev/null; then
+if [ "${BUILD_LINUX:-false}" = "true" ] && command -v cargo-zigbuild &>/dev/null; then
     echo "    Compiling Linux binaries with cargo-zigbuild..."
-    cargo zigbuild --release --bin enigma_suite --bin enigma_tray --target x86_64-unknown-linux-gnu.2.17
-    
-    mkdir -p "$DIST_DIR/linux_tmp"
-    cp "$PROJECT_DIR/target/x86_64-unknown-linux-gnu/release/enigma_suite" "$DIST_DIR/linux_tmp/enigma_suite"
-    cp "$PROJECT_DIR/target/x86_64-unknown-linux-gnu/release/enigma_tray" "$DIST_DIR/linux_tmp/enigma_tray"
-    chmod +x "$DIST_DIR/linux_tmp/enigma_suite" "$DIST_DIR/linux_tmp/enigma_tray"
-    
-    cat << 'EOF' > "$DIST_DIR/linux_tmp/README_LINUX.txt"
-EnigmaSuite & EnigmaTray v2.0.0 (Linux x86_64)
+    if cargo zigbuild --release --bin enigma_suite --bin enigma_tray --target x86_64-unknown-linux-gnu.2.17; then
+        mkdir -p "$DIST_DIR/linux_tmp"
+        cp "$PROJECT_DIR/target/x86_64-unknown-linux-gnu/release/enigma_suite" "$DIST_DIR/linux_tmp/enigma_suite"
+        cp "$PROJECT_DIR/target/x86_64-unknown-linux-gnu/release/enigma_tray" "$DIST_DIR/linux_tmp/enigma_tray"
+        chmod +x "$DIST_DIR/linux_tmp/enigma_suite" "$DIST_DIR/linux_tmp/enigma_tray"
+        
+        cat << 'EOF' > "$DIST_DIR/linux_tmp/README_LINUX.txt"
+EnigmaSuite & EnigmaTray v2.0.1 (Linux x86_64)
 ==============================================
 - ./enigma_suite: Full desktop receiver manager & streamer.
 - ./enigma_tray: Lightweight AppIndicator / System Tray & EPG popover app.
 Compatible with glibc 2.17+ (Ubuntu, Debian, Fedora, Arch, Manjaro).
 EOF
-    
-    (cd "$DIST_DIR/linux_tmp" && tar -czvf "../EnigmaSuite-${VERSION}-linux-x64.tar.gz" enigma_suite enigma_tray README_LINUX.txt)
-    rm -rf "$DIST_DIR/linux_tmp"
-    echo "    ✅ Linux package built: $DIST_DIR/EnigmaSuite-${VERSION}-linux-x64.tar.gz"
+        
+        (cd "$DIST_DIR/linux_tmp" && tar -czvf "../EnigmaSuite-${VERSION}-linux-x64.tar.gz" enigma_suite enigma_tray README_LINUX.txt)
+        rm -rf "$DIST_DIR/linux_tmp"
+        echo "    ✅ Linux package built: $DIST_DIR/EnigmaSuite-${VERSION}-linux-x64.tar.gz"
+    else
+        echo "    (Linux cross-compilation requires Linux sysroot for pkg-config, skipping)"
+    fi
 else
-    echo "    (cargo-zigbuild not installed, skipping Linux cross-build)"
+    echo "    (Linux build skipped: set BUILD_LINUX=true to enable)"
 fi
 
 echo "=========================================="
