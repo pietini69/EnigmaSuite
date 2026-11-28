@@ -60,16 +60,26 @@ impl Default for RecordingsView {
 }
 
 impl RecordingsView {
-    pub fn load_movies(&mut self, b: &EnigmaBox) {
+    pub fn load_movies(&mut self, b: &EnigmaBox, is_en: bool) {
         match OpenWebifClient::fetch_movies(b) {
             Ok(list) => {
                 self.movies = list;
                 self.has_loaded = true;
                 self.selected_refs.clear();
-                self.status_msg = Some((format!("Ladattu {} tallennetta boksista.", self.movies.len()), false));
+                let msg = if is_en {
+                    format!("Loaded {} recordings from receiver.", self.movies.len())
+                } else {
+                    format!("Ladattu {} tallennetta boksista.", self.movies.len())
+                };
+                self.status_msg = Some((msg, false));
             }
             Err(e) => {
-                self.status_msg = Some((format!("Tallenteiden haku epäonnistui: {}", e), true));
+                let msg = if is_en {
+                    format!("Failed to fetch recordings: {}", e)
+                } else {
+                    format!("Tallenteiden haku epäonnistui: {}", e)
+                };
+                self.status_msg = Some((msg, true));
             }
         }
     }
@@ -86,24 +96,29 @@ impl RecordingsView {
         }
     }
 
-    pub fn render(&mut self, ui: &mut Ui, active_box: Option<&EnigmaBox>, _lang: Language) {
+    pub fn render(&mut self, ui: &mut Ui, active_box: Option<&EnigmaBox>, lang: Language) {
+        let is_en = lang == Language::English;
+
         let b = match active_box {
             Some(b) => b,
             None => {
-                ui.heading("🎬 Tallenteet & Kiintolevy");
+                ui.heading(if is_en { "🎬 Recordings & Storage" } else { "🎬 Tallenteet & Kiintolevy" });
                 ui.add_space(8.0);
-                ui.colored_label(Color32::from_rgb(180, 83, 9), "Valitse aktiivinen boksi 'Boksin hallinta' -välilehdeltä.");
+                ui.colored_label(
+                    Color32::from_rgb(180, 83, 9),
+                    if is_en { "Select an active receiver from the 'Box Manager' tab." } else { "Valitse aktiivinen boksi 'Boksin hallinta' -välilehdeltä." }
+                );
                 return;
             }
         };
 
         if !self.has_loaded {
-            self.load_movies(b);
+            self.load_movies(b, is_en);
         }
 
         // Header Title & Stats
         ui.horizontal(|ui| {
-            ui.heading("🎬 Tallenteet & Kiintolevy");
+            ui.heading(if is_en { "🎬 Recordings & Storage" } else { "🎬 Tallenteet & Kiintolevy" });
             ui.add_space(12.0);
 
             let watched_count = self.movies.iter().filter(|m| self.is_movie_watched(m)).count();
@@ -115,14 +130,23 @@ impl RecordingsView {
                 format!("{:.0} MB", total_size_mb)
             };
 
-            ui.label(RichText::new(format!(
-                "Yhteensä {} tallennetta ({}) • {} uutta • {} katsottu",
-                self.movies.len(), total_size_str, unwatched_count, watched_count
-            )).small().color(Color32::from_rgb(100, 116, 139)));
+            let stats_text = if is_en {
+                format!(
+                    "Total {} recordings ({}) • {} new • {} watched",
+                    self.movies.len(), total_size_str, unwatched_count, watched_count
+                )
+            } else {
+                format!(
+                    "Yhteensä {} tallennetta ({}) • {} uutta • {} katsottu",
+                    self.movies.len(), total_size_str, unwatched_count, watched_count
+                )
+            };
+
+            ui.label(RichText::new(stats_text).small().color(Color32::from_rgb(100, 116, 139)));
 
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button("🔄 Päivitä lista").clicked() {
-                    self.load_movies(b);
+                if ui.button(if is_en { "🔄 Refresh list" } else { "🔄 Päivitä lista" }).clicked() {
+                    self.load_movies(b, is_en);
                 }
             });
         });
@@ -139,8 +163,10 @@ impl RecordingsView {
         ui.group(|ui| {
             ui.horizontal(|ui| {
                 // Search box
-                ui.label("Etsi:");
-                ui.add(egui::TextEdit::singleline(&mut self.search_query).hint_text("Hae nimellä, kanavalla...").desired_width(170.0));
+                ui.label(if is_en { "Search:" } else { "Etsi:" });
+                ui.add(egui::TextEdit::singleline(&mut self.search_query)
+                    .hint_text(if is_en { "Search title, channel..." } else { "Hae nimellä, kanavalla..." })
+                    .desired_width(170.0));
                 if !self.search_query.is_empty() && ui.small_button("✖").clicked() {
                     self.search_query.clear();
                 }
@@ -148,22 +174,22 @@ impl RecordingsView {
                 ui.separator();
 
                 // View Mode
-                ui.label("Näkymä:");
-                if ui.selectable_label(self.view_mode == MovieViewMode::FolderView, "Kansiot").clicked() {
+                ui.label(if is_en { "View:" } else { "Näkymä:" });
+                if ui.selectable_label(self.view_mode == MovieViewMode::FolderView, if is_en { "Folders" } else { "Kansiot" }).clicked() {
                     self.view_mode = MovieViewMode::FolderView;
                 }
-                if ui.selectable_label(self.view_mode == MovieViewMode::FlatTimeline, "Aikajana").clicked() {
+                if ui.selectable_label(self.view_mode == MovieViewMode::FlatTimeline, if is_en { "Timeline" } else { "Aikajana" }).clicked() {
                     self.view_mode = MovieViewMode::FlatTimeline;
                 }
 
                 if self.view_mode == MovieViewMode::FolderView {
-                    if ui.small_button("Avaa kaikki").clicked() {
+                    if ui.small_button(if is_en { "Expand all" } else { "Avaa kaikki" }).clicked() {
                         for m in &self.movies {
                             let key = if m.name.trim().is_empty() { "Muut tallenteet".to_string() } else { m.name.trim().to_string() };
                             self.open_folders.insert(key);
                         }
                     }
-                    if ui.small_button("Sulje kaikki").clicked() {
+                    if ui.small_button(if is_en { "Collapse all" } else { "Sulje kaikki" }).clicked() {
                         self.open_folders.clear();
                     }
                 }
@@ -171,36 +197,38 @@ impl RecordingsView {
                 ui.separator();
 
                 // Sort Mode
-                ui.label("Järjestys:");
+                ui.label(if is_en { "Sort:" } else { "Järjestys:" });
+                let current_sort_text = match self.sort_mode {
+                    MovieSortMode::OldestFirst => if is_en { "▲ Oldest first" } else { "▲ Vanhin ensin (aikajärjestys)" },
+                    MovieSortMode::NewestFirst => if is_en { "▼ Newest first" } else { "▼ Uusin ensin" },
+                    MovieSortMode::WatchedFirst => if is_en { "Watched first" } else { "Katsotut ensin" },
+                    MovieSortMode::UnwatchedFirst => if is_en { "Unwatched first" } else { "Katsomattomat ensin" },
+                    MovieSortMode::Alphabetical => if is_en { "Title (A–Z)" } else { "Nimi (A–Z)" },
+                    MovieSortMode::SizeDesc => if is_en { "Size (largest first)" } else { "Koko (suurin ensin)" },
+                };
+
                 egui::ComboBox::from_id_salt("recordings_sort_combo")
-                    .selected_text(match self.sort_mode {
-                        MovieSortMode::OldestFirst => "▲ Vanhin ensin (aikajärjestys)",
-                        MovieSortMode::NewestFirst => "▼ Uusin ensin",
-                        MovieSortMode::WatchedFirst => "Katsotut ensin",
-                        MovieSortMode::UnwatchedFirst => "Katsomattomat ensin",
-                        MovieSortMode::Alphabetical => "Nimi (A–Z)",
-                        MovieSortMode::SizeDesc => "Koko (suurin ensin)",
-                    })
+                    .selected_text(current_sort_text)
                     .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::OldestFirst, "▲ Vanhin ensin (aikajärjestys)");
-                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::NewestFirst, "▼ Uusin ensin");
-                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::WatchedFirst, "Katsotut ensin");
-                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::UnwatchedFirst, "Katsomattomat ensin");
-                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::Alphabetical, "Nimi (A–Z)");
-                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::SizeDesc, "Koko (suurin ensin)");
+                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::OldestFirst, if is_en { "▲ Oldest first" } else { "▲ Vanhin ensin (aikajärjestys)" });
+                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::NewestFirst, if is_en { "▼ Newest first" } else { "▼ Uusin ensin" });
+                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::WatchedFirst, if is_en { "Watched first" } else { "Katsotut ensin" });
+                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::UnwatchedFirst, if is_en { "Unwatched first" } else { "Katsomattomat ensin" });
+                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::Alphabetical, if is_en { "Title (A–Z)" } else { "Nimi (A–Z)" });
+                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::SizeDesc, if is_en { "Size (largest first)" } else { "Koko (suurin ensin)" });
                     });
 
                 ui.separator();
 
                 // Filter Mode
-                ui.label("Suodatus:");
-                if ui.selectable_label(self.filter_mode == MovieFilterMode::All, "Kaikki").clicked() {
+                ui.label(if is_en { "Filter:" } else { "Suodatus:" });
+                if ui.selectable_label(self.filter_mode == MovieFilterMode::All, if is_en { "All" } else { "Kaikki" }).clicked() {
                     self.filter_mode = MovieFilterMode::All;
                 }
-                if ui.selectable_label(self.filter_mode == MovieFilterMode::OnlyUnwatched, "Uudet").clicked() {
+                if ui.selectable_label(self.filter_mode == MovieFilterMode::OnlyUnwatched, if is_en { "New" } else { "Uudet" }).clicked() {
                     self.filter_mode = MovieFilterMode::OnlyUnwatched;
                 }
-                if ui.selectable_label(self.filter_mode == MovieFilterMode::OnlyWatched, "Katsotut").clicked() {
+                if ui.selectable_label(self.filter_mode == MovieFilterMode::OnlyWatched, if is_en { "Watched" } else { "Katsotut" }).clicked() {
                     self.filter_mode = MovieFilterMode::OnlyWatched;
                 }
             });
@@ -212,13 +240,13 @@ impl RecordingsView {
             // Selection & Batch Action Toolbar
             ui.horizontal(|ui| {
                 // Quick Select buttons
-                if ui.button("Valitse kaikki").on_hover_text("Valitse kaikki näkyvät tallenteet").clicked() {
+                if ui.button(if is_en { "Select all" } else { "Valitse kaikki" }).on_hover_text(if is_en { "Select all visible recordings" } else { "Valitse kaikki näkyvät tallenteet" }).clicked() {
                     for m in &self.movies {
                         self.selected_refs.insert(m.service_ref.clone());
                     }
                 }
 
-                if ui.button("Valitse katsotut").on_hover_text("Valitse kaikki katsotut tallenteet poistamista varten").clicked() {
+                if ui.button(if is_en { "Select watched" } else { "Valitse katsotut" }).on_hover_text(if is_en { "Select all watched recordings for easy deletion" } else { "Valitse kaikki katsotut tallenteet poistamista varten" }).clicked() {
                     for m in &self.movies {
                         if self.is_movie_watched(m) {
                             self.selected_refs.insert(m.service_ref.clone());
@@ -227,16 +255,26 @@ impl RecordingsView {
                 }
 
                 if !self.selected_refs.is_empty() {
-                    if ui.button("Tyhjennä valinnat").clicked() {
+                    if ui.button(if is_en { "Clear selection" } else { "Tyhjennä valinnat" }).clicked() {
                         self.selected_refs.clear();
                     }
 
-                    ui.label(RichText::new(format!("Valittu: {} kpl", self.selected_refs.len())).strong().color(Color32::from_rgb(37, 99, 235)));
+                    let sel_label = if is_en {
+                        format!("Selected: {} items", self.selected_refs.len())
+                    } else {
+                        format!("Valittu: {} kpl", self.selected_refs.len())
+                    };
+                    ui.label(RichText::new(sel_label).strong().color(Color32::from_rgb(37, 99, 235)));
 
                     // Delete Button
+                    let del_btn_label = if is_en {
+                        format!("✖ Delete selected ({} items)", self.selected_refs.len())
+                    } else {
+                        format!("✖ Poista valitut ({} kpl)", self.selected_refs.len())
+                    };
                     let delete_btn = ui.add(
                         egui::Button::new(
-                            RichText::new(format!("✖ Poista valitut ({} kpl)", self.selected_refs.len()))
+                            RichText::new(del_btn_label)
                                 .color(Color32::WHITE)
                                 .strong(),
                         )
@@ -254,28 +292,41 @@ impl RecordingsView {
             ui.add_space(6.0);
             ui.group(|ui| {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(format!(
-                        "⚠️ Haluatko varmasti poistaa {} valittua tallennetta vastaanottimesta?",
-                        self.selected_refs.len()
-                    )).strong().color(Color32::from_rgb(220, 38, 38)));
+                    let confirm_prompt = if is_en {
+                        format!("⚠️ Are you sure you want to delete {} selected recordings from the receiver?", self.selected_refs.len())
+                    } else {
+                        format!("⚠️ Haluatko varmasti poistaa {} valittua tallennetta vastaanottimesta?", self.selected_refs.len())
+                    };
+                    ui.label(RichText::new(confirm_prompt).strong().color(Color32::from_rgb(220, 38, 38)));
 
-                    if ui.button(RichText::new("✅ Kyllä, poista tallenteet").color(Color32::WHITE).strong()).clicked() {
+                    let yes_label = if is_en { "✅ Yes, delete recordings" } else { "✅ Kyllä, poista tallenteet" };
+                    if ui.button(RichText::new(yes_label).color(Color32::WHITE).strong()).clicked() {
                         let to_delete: Vec<String> = self.selected_refs.iter().cloned().collect();
                         match OpenWebifClient::delete_movies(b, &to_delete) {
                             Ok(cnt) => {
-                                self.status_msg = Some((format!("Poistettu onnistuneesti {} tallennetta.", cnt), false));
+                                let success_msg = if is_en {
+                                    format!("Successfully deleted {} recordings.", cnt)
+                                } else {
+                                    format!("Poistettu onnistuneesti {} tallennetta.", cnt)
+                                };
+                                self.status_msg = Some((success_msg, false));
                                 self.selected_refs.clear();
                                 self.show_delete_confirm = false;
-                                self.load_movies(b);
+                                self.load_movies(b, is_en);
                             }
                             Err(e) => {
-                                self.status_msg = Some((format!("Poisto epäonnistui: {}", e), true));
+                                let err_msg = if is_en {
+                                    format!("Deletion failed: {}", e)
+                                } else {
+                                    format!("Poisto epäonnistui: {}", e)
+                                };
+                                self.status_msg = Some((err_msg, true));
                                 self.show_delete_confirm = false;
                             }
                         }
                     }
 
-                    if ui.button("Peruuta").clicked() {
+                    if ui.button(if is_en { "Cancel" } else { "Peruuta" }).clicked() {
                         self.show_delete_confirm = false;
                     }
                 });
@@ -349,7 +400,7 @@ impl RecordingsView {
         if filtered_movies.is_empty() {
             ui.vertical_centered(|ui| {
                 ui.add_space(40.0);
-                ui.label(RichText::new("Ei tallenteita valituilla hakuehdoilla.").color(Color32::GRAY));
+                ui.label(RichText::new(if is_en { "No recordings found with the selected filters." } else { "Ei tallenteita valituilla hakuehdoilla." }).color(Color32::GRAY));
             });
             return;
         }
@@ -362,7 +413,11 @@ impl RecordingsView {
                 // Group by Program Name
                 let mut groups: HashMap<String, Vec<MovieItem>> = HashMap::new();
                 for m in filtered_movies {
-                    let key = if m.name.trim().is_empty() { "Muut tallenteet".to_string() } else { m.name.trim().to_string() };
+                    let key = if m.name.trim().is_empty() {
+                        if is_en { "Other recordings".to_string() } else { "Muut tallenteet".to_string() }
+                    } else {
+                        m.name.trim().to_string()
+                    };
                     groups.entry(key).or_default().push(m);
                 }
 
@@ -426,7 +481,7 @@ impl RecordingsView {
                                     }
 
                                     // Folder Title & Badges
-                                    let folder_title = format!("Kansio: {}", key);
+                                    let folder_title = if is_en { format!("Folder: {}", key) } else { format!("Kansio: {}", key) };
                                     let heading_color = if folder_all_watched {
                                         Color32::from_rgb(100, 116, 139) // Muted if all watched
                                     } else {
@@ -434,14 +489,20 @@ impl RecordingsView {
                                     };
                                     ui.label(RichText::new(folder_title).strong().color(heading_color).size(15.0));
 
-                                    ui.label(RichText::new(format!("({} jaksoa)", items.len())).color(Color32::from_rgb(100, 116, 139)));
+                                    let ep_count_str = if is_en { format!("({} episodes)", items.len()) } else { format!("({} jaksoa)", items.len()) };
+                                    ui.label(RichText::new(ep_count_str).color(Color32::from_rgb(100, 116, 139)));
 
                                     if folder_all_watched {
-                                        ui.colored_label(Color32::from_rgb(180, 83, 9), "[Kaikki katsottu]");
+                                        ui.colored_label(Color32::from_rgb(180, 83, 9), if is_en { "[All watched]" } else { "[Kaikki katsottu]" });
                                     } else if folder_watched_count > 0 {
-                                        ui.colored_label(Color32::from_rgb(22, 101, 52), format!("[{} katsomatta]", items.len() - folder_watched_count));
+                                        let unwatched_label = if is_en {
+                                            format!("[{} unwatched]", items.len() - folder_watched_count)
+                                        } else {
+                                            format!("[{} katsomatta]", items.len() - folder_watched_count)
+                                        };
+                                        ui.colored_label(Color32::from_rgb(22, 101, 52), unwatched_label);
                                     } else {
-                                        ui.colored_label(Color32::from_rgb(22, 101, 52), "[Kaikki uusia]");
+                                        ui.colored_label(Color32::from_rgb(22, 101, 52), if is_en { "[All new]" } else { "[Kaikki uusia]" });
                                     }
 
                                     let folder_size_mb: f64 = items.iter().map(|m| m.filesize as f64).sum::<f64>() / (1024.0 * 1024.0);
@@ -479,9 +540,9 @@ impl RecordingsView {
 
                                         // Watched status indicator badge
                                         if watched {
-                                            ui.colored_label(Color32::from_rgb(180, 83, 9), "● Katsottu");
+                                            ui.colored_label(Color32::from_rgb(180, 83, 9), if is_en { "● Watched" } else { "● Katsottu" });
                                         } else {
-                                            ui.colored_label(Color32::from_rgb(22, 101, 52), "● Uusi");
+                                            ui.colored_label(Color32::from_rgb(22, 101, 52), if is_en { "● New" } else { "● Uusi" });
                                         }
 
                                         // Title
@@ -497,27 +558,31 @@ impl RecordingsView {
 
                                         // Length & Size
                                         if !m.length.is_empty() {
-                                            ui.label(format!("Kesto: {}", m.length));
+                                            ui.label(if is_en { format!("Duration: {}", m.length) } else { format!("Kesto: {}", m.length) });
                                         }
                                         if !m.filesize_readable.is_empty() {
-                                            ui.label(format!("Koko: {}", m.filesize_readable));
+                                            ui.label(if is_en { format!("Size: {}", m.filesize_readable) } else { format!("Koko: {}", m.filesize_readable) });
                                         }
                                         if !m.service_name.is_empty() {
-                                            ui.label(format!("Kanava: {}", m.service_name));
+                                            ui.label(if is_en { format!("Channel: {}", m.service_name) } else { format!("Kanava: {}", m.service_name) });
                                         }
 
                                         // Action buttons
-                                        if ui.small_button("▶ Toista (VLC)").clicked() {
+                                        if ui.small_button(if is_en { "▶ Play (VLC)" } else { "▶ Toista (VLC)" }).clicked() {
                                             let stream_url = b.stream_url(&m.service_ref);
                                             crate::services::MediaPlayer::play_stream(&stream_url, &m.name);
                                         }
 
-                                        let eye_btn = if watched { "Mark Uusi" } else { "Mark Katsottu" };
-                                        if ui.small_button(eye_btn).on_hover_text("Vaihda katsottu-tilaa").clicked() {
+                                        let eye_btn = if watched {
+                                            if is_en { "Mark New" } else { "Mark Uusi" }
+                                        } else {
+                                            if is_en { "Mark Watched" } else { "Mark Katsottu" }
+                                        };
+                                        if ui.small_button(eye_btn).on_hover_text(if is_en { "Toggle watched status" } else { "Vaihda katsottu-tilaa" }).clicked() {
                                             toggle_watched_sref = Some(m.service_ref.clone());
                                         }
 
-                                        if ui.small_button("✖ Poista").on_hover_text("Poista tämä tallenne boksista").clicked() {
+                                        if ui.small_button(if is_en { "✖ Delete" } else { "✖ Poista" }).on_hover_text(if is_en { "Delete this recording from receiver" } else { "Poista tämä tallenne boksista" }).clicked() {
                                             single_delete_sref = Some(m.service_ref.clone());
                                         }
                                     });
@@ -556,9 +621,9 @@ impl RecordingsView {
 
                             // Watched status indicator badge
                             if watched {
-                                ui.colored_label(Color32::from_rgb(180, 83, 9), "● Katsottu");
+                                ui.colored_label(Color32::from_rgb(180, 83, 9), if is_en { "● Watched" } else { "● Katsottu" });
                             } else {
-                                ui.colored_label(Color32::from_rgb(22, 101, 52), "● Uusi");
+                                ui.colored_label(Color32::from_rgb(22, 101, 52), if is_en { "● New" } else { "● Uusi" });
                             }
 
                             // Name & Channel
@@ -573,27 +638,31 @@ impl RecordingsView {
                             ui.label(RichText::new(m.formatted_date()).color(Color32::from_rgb(71, 85, 105)));
 
                             if !m.length.is_empty() {
-                                ui.label(format!("Kesto: {}", m.length));
+                                ui.label(if is_en { format!("Duration: {}", m.length) } else { format!("Kesto: {}", m.length) });
                             }
                             if !m.filesize_readable.is_empty() {
-                                ui.label(format!("Koko: {}", m.filesize_readable));
+                                ui.label(if is_en { format!("Size: {}", m.filesize_readable) } else { format!("Koko: {}", m.filesize_readable) });
                             }
                             if !m.service_name.is_empty() {
-                                ui.label(format!("Kanava: {}", m.service_name));
+                                ui.label(if is_en { format!("Channel: {}", m.service_name) } else { format!("Kanava: {}", m.service_name) });
                             }
 
                             // Actions
-                            if ui.small_button("▶ Toista (VLC)").clicked() {
+                            if ui.small_button(if is_en { "▶ Play (VLC)" } else { "▶ Toista (VLC)" }).clicked() {
                                 let stream_url = b.stream_url(&m.service_ref);
                                 crate::services::MediaPlayer::play_stream(&stream_url, &m.name);
                             }
 
-                            let eye_btn = if watched { "Mark Uusi" } else { "Mark Katsottu" };
-                            if ui.small_button(eye_btn).on_hover_text("Vaihda katsottu-tilaa").clicked() {
+                            let eye_btn = if watched {
+                                if is_en { "Mark New" } else { "Mark Uusi" }
+                            } else {
+                                if is_en { "Mark Watched" } else { "Mark Katsottu" }
+                            };
+                            if ui.small_button(eye_btn).on_hover_text(if is_en { "Toggle watched status" } else { "Vaihda katsottu-tilaa" }).clicked() {
                                 toggle_watched_sref = Some(m.service_ref.clone());
                             }
 
-                            if ui.small_button("✖ Poista").clicked() {
+                            if ui.small_button(if is_en { "✖ Delete" } else { "✖ Poista" }).clicked() {
                                 single_delete_sref = Some(m.service_ref.clone());
                             }
                         });
@@ -617,8 +686,9 @@ impl RecordingsView {
 
         if let Some(sref) = single_delete_sref {
             let _ = OpenWebifClient::delete_movie(b, &sref);
-            self.status_msg = Some(("Tallenne poistettu boksista.".to_string(), false));
-            self.load_movies(b);
+            let deleted_msg = if is_en { "Recording deleted from receiver." } else { "Tallenne poistettu boksista." };
+            self.status_msg = Some((deleted_msg.to_string(), false));
+            self.load_movies(b, is_en);
         }
     }
 }
