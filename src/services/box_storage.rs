@@ -3,6 +3,27 @@ use std::path::PathBuf;
 use std::collections::HashMap;
 use crate::models::{EnigmaBox, NavigationTab};
 
+#[derive(Debug, Clone)]
+pub struct AppPrefs {
+    pub active_box_id: Option<String>,
+    pub selected_tab: NavigationTab,
+    pub language: String,
+    pub autostart_menu: bool,
+    pub keep_menu_on_exit: bool,
+}
+
+impl Default for AppPrefs {
+    fn default() -> Self {
+        Self {
+            active_box_id: None,
+            selected_tab: NavigationTab::BoxManager,
+            language: "fi".to_string(),
+            autostart_menu: true,
+            keep_menu_on_exit: true,
+        }
+    }
+}
+
 pub struct BoxStorage;
 
 impl BoxStorage {
@@ -53,22 +74,20 @@ impl BoxStorage {
         }
     }
 
-    pub fn load_prefs() -> (Option<String>, NavigationTab, String) {
+    pub fn load_prefs() -> AppPrefs {
         let path = Self::prefs_file();
-        let mut active_id = None;
-        let mut tab = NavigationTab::BoxManager;
-        let mut lang = "fi".to_string();
+        let mut prefs = AppPrefs::default();
 
         if path.exists() {
             if let Ok(content) = fs::read_to_string(&path) {
                 if let Ok(dict) = serde_json::from_str::<HashMap<String, String>>(&content) {
                     if let Some(id) = dict.get("activeBoxId") {
                         if !id.is_empty() {
-                            active_id = Some(id.clone());
+                            prefs.active_box_id = Some(id.clone());
                         }
                     }
                     if let Some(t) = dict.get("selectedTab") {
-                        tab = match t.as_str() {
+                        prefs.selected_tab = match t.as_str() {
                             "Remote" => NavigationTab::Remote,
                             "TimersAndMovies" => NavigationTab::TimersAndMovies,
                             "Channels" => NavigationTab::Channels,
@@ -81,17 +100,23 @@ impl BoxStorage {
                     }
                     if let Some(l) = dict.get("language") {
                         if l == "en" || l == "fi" {
-                            lang = l.clone();
+                            prefs.language = l.clone();
                         }
+                    }
+                    if let Some(v) = dict.get("autostartMenu") {
+                        prefs.autostart_menu = v != "false";
+                    }
+                    if let Some(v) = dict.get("keepMenuOnExit") {
+                        prefs.keep_menu_on_exit = v != "false";
                     }
                 }
             }
         }
 
-        (active_id, tab, lang)
+        prefs
     }
 
-    pub fn save_prefs(active_id: Option<&str>, tab: NavigationTab, lang: &str) {
+    pub fn save_prefs(prefs: &AppPrefs) {
         let path = Self::prefs_file();
         let mut dict = HashMap::new();
         if path.exists() {
@@ -102,13 +127,13 @@ impl BoxStorage {
             }
         }
 
-        if let Some(id) = active_id {
-            dict.insert("activeBoxId".to_string(), id.to_string());
+        if let Some(id) = &prefs.active_box_id {
+            dict.insert("activeBoxId".to_string(), id.clone());
         } else {
             dict.remove("activeBoxId");
         }
 
-        let tab_str = match tab {
+        let tab_str = match prefs.selected_tab {
             NavigationTab::Remote => "Remote",
             NavigationTab::TimersAndMovies => "TimersAndMovies",
             NavigationTab::Channels => "Channels",
@@ -119,7 +144,9 @@ impl BoxStorage {
             NavigationTab::BoxManager => "BoxManager",
         };
         dict.insert("selectedTab".to_string(), tab_str.to_string());
-        dict.insert("language".to_string(), lang.to_string());
+        dict.insert("language".to_string(), prefs.language.clone());
+        dict.insert("autostartMenu".to_string(), prefs.autostart_menu.to_string());
+        dict.insert("keepMenuOnExit".to_string(), prefs.keep_menu_on_exit.to_string());
 
         if let Ok(json) = serde_json::to_string_pretty(&dict) {
             let _ = fs::write(path, json);

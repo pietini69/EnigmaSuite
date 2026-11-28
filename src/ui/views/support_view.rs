@@ -11,8 +11,17 @@ impl Default for SupportView {
 }
 
 impl SupportView {
-    pub fn render(&mut self, ui: &mut Ui, _active_box: Option<&EnigmaBox>, _lang: Language) {
-        ui.heading("ℹ Tietoja & Tuki");
+    pub fn render(
+        &mut self,
+        ui: &mut Ui,
+        _active_box: Option<&EnigmaBox>,
+        _lang: Language,
+        autostart_menu: &mut bool,
+        keep_menu_on_exit: &mut bool,
+    ) -> bool {
+        let mut changed = false;
+
+        ui.heading("ℹ Tietoja & Asetukset");
         ui.add_space(8.0);
 
         ui.group(|ui| {
@@ -36,6 +45,22 @@ impl SupportView {
         ui.add_space(12.0);
 
         ui.group(|ui| {
+            ui.strong("Menupalkkisovellus (EnigmaMenu) -integraatio:");
+            ui.add_space(4.0);
+            ui.label("EnigmaMenu on EnigmaSuiten nopea menupalkki- ja ilmaisinaluesovellus, josta näet heti nykyisen lähetyksen, pikavalmiustilan, EPG:n ja kaukosäätimen.");
+            ui.add_space(6.0);
+
+            if ui.checkbox(autostart_menu, "Käynnistä EnigmaMenu automaattisesti taustalle EnigmaSuiten avautuessa").changed() {
+                changed = true;
+            }
+            if ui.checkbox(keep_menu_on_exit, "Pidä EnigmaMenu käynnissä menupalkissa, kun EnigmaSuite suljetaan").changed() {
+                changed = true;
+            }
+        });
+
+        ui.add_space(12.0);
+
+        ui.group(|ui| {
             ui.strong("Pikaohjeet ja vinkit:");
             ui.add_space(4.0);
             ui.label("• Yhteyden muodostus: Varmista, että vastaanottimen OpenWebif-laajennus on päällä ja samaan lähiverkkoon yhdistetty.");
@@ -43,5 +68,7 @@ impl SupportView {
             ui.label("• Asetusten synkronointi: Voit verrata ja kloonata kanavat sekä asetukset kahden boksin välillä vaivattomasti.");
             ui.label("• Turvallisuus: Kaikki tiedot tallennetaan paikallisesti koneellesi ilman pilvipalveluita.");
         });
+
+        changed
     }
 }

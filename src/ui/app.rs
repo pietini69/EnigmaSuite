@@ -1,6 +1,6 @@
 use eframe::egui::{self, Color32, RichText, TopBottomPanel, SidePanel, CentralPanel};
 use crate::models::{EnigmaBox, NavigationTab};
-use crate::services::{BoxStorage, OpenWebifClient};
+use crate::services::{AppPrefs, BoxStorage, OpenWebifClient};
 use crate::i18n::Language;
 use crate::ui::views::{
     BootlogoView, BoxManagerView, ChannelsView, ImageView, RemoteView, SettingsSyncView, SupportView, TimersView,
@@ -11,6 +11,8 @@ pub struct EnigmaSuiteApp {
     pub active_box_id: Option<String>,
     pub selected_tab: NavigationTab,
     pub language: Language,
+    pub autostart_menu: bool,
+    pub keep_menu_on_exit: bool,
 
     // Views
     pub box_manager_view: BoxManagerView,
@@ -26,10 +28,10 @@ pub struct EnigmaSuiteApp {
 impl Default for EnigmaSuiteApp {
     fn default() -> Self {
         let boxes = BoxStorage::load_boxes();
-        let (active_id, tab, lang_code) = BoxStorage::load_prefs();
-        let language = Language::from_code(&lang_code);
+        let prefs = BoxStorage::load_prefs();
+        let language = Language::from_code(&prefs.language);
 
-        let active_box_id = if let Some(id) = active_id {
+        let active_box_id = if let Some(id) = prefs.active_box_id {
             if boxes.iter().any(|b| b.id == id) {
                 Some(id)
             } else {
@@ -39,11 +41,18 @@ impl Default for EnigmaSuiteApp {
             boxes.first().map(|b| b.id.clone())
         };
 
+        // Autostart EnigmaMenu in the background if configured
+        if prefs.autostart_menu {
+            Self::launch_menu_app();
+        }
+
         Self {
             boxes,
             active_box_id,
-            selected_tab: tab,
+            selected_tab: prefs.selected_tab,
             language,
+            autostart_menu: prefs.autostart_menu,
+            keep_menu_on_exit: prefs.keep_menu_on_exit,
             box_manager_view: BoxManagerView::default(),
             remote_view: RemoteView::default(),
             channels_view: ChannelsView::default(),
@@ -72,6 +81,89 @@ impl EnigmaSuiteApp {
             let _ = OpenWebifClient::test_connection(b);
         }
         BoxStorage::save_boxes(&self.boxes);
+    }
+
+    pub fn save_current_prefs(&self) {
+        let prefs = AppPrefs {
+            active_box_id: self.active_box_id.clone(),
+            selected_tab: self.selected_tab,
+            language: self.language.code().to_string(),
+            autostart_menu: self.autostart_menu,
+            keep_menu_on_exit: self.keep_menu_on_exit,
+        };
+        BoxStorage::save_prefs(&prefs);
+    }
+
+    pub fn launch_menu_app() {
+        #[cfg(target_os = "macos")]
+        {
+            let candidate1 = std::path::PathBuf::from("/Applications/EnigmaMenu.app");
+            if candidate1.exists() {
+                let _ = std::process::Command::new("open")
+                    .arg("-g")
+                    .arg("/Applications/EnigmaMenu.app")
+                    .spawn();
+                return;
+            }
+
+            if let Ok(exe) = std::env::current_exe() {
+                let candidate2 = exe.parent().map(|p| p.join("enigma_tray"));
+                if let Some(c) = candidate2.filter(|p| p.exists()) {
+                    let _ = std::process::Command::new(c).spawn();
+                    return;
+                }
+                let candidate3 = exe.parent().map(|p| p.join("EnigmaMenu.app"));
+                if let Some(c) = candidate3.filter(|p| p.exists()) {
+                    let _ = std::process::Command::new("open")
+                        .arg("-g")
+                        .arg(c)
+                        .spawn();
+                    return;
+                }
+            }
+        }
+
+        #[cfg(target_os = "windows")]
+        {
+            if let Ok(exe) = std::env::current_exe() {
+                let candidate1 = exe.parent().map(|p| p.join("EnigmaTray.exe"));
+                let candidate2 = exe.parent().map(|p| p.join("enigma_tray.exe"));
+                if let Some(c) = candidate1.filter(|p| p.exists()) {
+                    let _ = std::process::Command::new(c).spawn();
+                    return;
+                } else if let Some(c) = candidate2.filter(|p| p.exists()) {
+                    let _ = std::process::Command::new(c).spawn();
+                    return;
+                }
+            }
+            let _ = std::process::Command::new("EnigmaTray.exe").spawn();
+        }
+
+        #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
+        {
+            let _ = std::process::Command::new("enigma_tray").spawn();
+        }
+    }
+
+    pub fn terminate_menu_app() {
+        #[cfg(target_os = "macos")]
+        {
+            let _ = std::process::Command::new("killall")
+                .arg("enigma_tray")
+                .output();
+        }
+        #[cfg(target_os = "windows")]
+        {
+            let _ = std::process::Command::new("taskkill")
+                .args(["/F", "/IM", "EnigmaTray.exe"])
+                .output();
+        }
+        #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
+        {
+            let _ = std::process::Command::new("killall")
+                .arg("enigma_tray")
+                .output();
+        }
     }
 }
 
@@ -108,7 +200,7 @@ impl eframe::App for EnigmaSuiteApp {
 
                 if let Some(new_id) = changed_box {
                     self.active_box_id = Some(new_id);
-                    BoxStorage::save_prefs(self.active_box_id.as_deref(), self.selected_tab, self.language.code());
+                    self.save_current_prefs();
                     self.refresh_active_box();
                 }
 
@@ -123,15 +215,20 @@ impl eframe::App for EnigmaSuiteApp {
                     }
                 }
 
+                // Launch / Open companion EnigmaMenu
+                if ui.button("📺 EnigmaMenu").on_hover_text("Käynnistä tai avaa EnigmaMenu-menupalkkisovellus").clicked() {
+                    Self::launch_menu_app();
+                }
+
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     // Language switcher
                     if ui.selectable_label(self.language == Language::English, "EN").on_hover_text("English").clicked() {
                         self.language = Language::English;
-                        BoxStorage::save_prefs(self.active_box_id.as_deref(), self.selected_tab, self.language.code());
+                        self.save_current_prefs();
                     }
                     if ui.selectable_label(self.language == Language::Finnish, "FI").on_hover_text("Suomi").clicked() {
                         self.language = Language::Finnish;
-                        BoxStorage::save_prefs(self.active_box_id.as_deref(), self.selected_tab, self.language.code());
+                        self.save_current_prefs();
                     }
                 });
             });
@@ -190,7 +287,7 @@ impl eframe::App for EnigmaSuiteApp {
 
                 if response.clicked() {
                     self.selected_tab = tab;
-                    BoxStorage::save_prefs(self.active_box_id.as_deref(), self.selected_tab, self.language.code());
+                    self.save_current_prefs();
                 }
                 ui.add_space(3.0);
             }
@@ -222,9 +319,23 @@ impl eframe::App for EnigmaSuiteApp {
                     self.image_view.render(ui, active_box.as_ref(), self.language);
                 }
                 NavigationTab::Support => {
-                    self.support_view.render(ui, active_box.as_ref(), self.language);
+                    if self.support_view.render(
+                        ui,
+                        active_box.as_ref(),
+                        self.language,
+                        &mut self.autostart_menu,
+                        &mut self.keep_menu_on_exit,
+                    ) {
+                        self.save_current_prefs();
+                    }
                 }
             }
         });
+    }
+
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        if !self.keep_menu_on_exit {
+            Self::terminate_menu_app();
+        }
     }
 }

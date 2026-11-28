@@ -87,7 +87,9 @@ impl BoxManagerView {
                             ui.colored_label(Color32::from_rgb(59, 130, 246), "[Aktiivinen]");
                         } else if ui.small_button("Valitse").clicked() {
                             *active_box_id = Some(b.id.clone());
-                            BoxStorage::save_prefs(active_box_id.as_deref(), crate::models::NavigationTab::BoxManager, _lang.code());
+                            let mut prefs = BoxStorage::load_prefs();
+                            prefs.active_box_id = active_box_id.clone();
+                            BoxStorage::save_prefs(&prefs);
                         }
 
                         if ui.small_button("❌").clicked() {
