@@ -1,0 +1,54 @@
+name: Build Linux Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libayatana-appindicator3-dev libssl-dev pkg-config
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build release binaries
+        run: |
+          cargo build --release --bin enigma_suite --bin enigma_tray
+
+      - name: Package Linux tarball
+        run: |
+          VERSION=$(grep '^version =' Cargo.toml | head -n1 | cut -d '"' -f 2)
+          mkdir -p linux_pkg
+          cp target/release/enigma_suite linux_pkg/
+          cp target/release/enigma_tray linux_pkg/
+          chmod +x linux_pkg/enigma_suite linux_pkg/enigma_tray
+          cat << 'EOF' > linux_pkg/README_LINUX.txt
+EnigmaSuite & EnigmaTray (Linux x86_64)
+======================================
+- ./enigma_suite: Full desktop receiver manager & streamer.
+- ./enigma_tray: Lightweight AppIndicator / System Tray & EPG popover app.
+Compatible with Ubuntu 20.04+, Debian 11+, Fedora, Arch Linux.
+EOF
+          tar -czvf "EnigmaSuite-${VERSION}-linux-x64.tar.gz" -C linux_pkg enigma_suite enigma_tray README_LINUX.txt
+
+      - name: Upload to Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(grep '^version =' Cargo.toml | head -n1 | cut -d '"' -f 2)
+          gh release upload "v${VERSION}" "EnigmaSuite-${VERSION}-linux-x64.tar.gz" --clobber
