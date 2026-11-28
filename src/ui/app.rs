@@ -3,7 +3,7 @@ use crate::models::{EnigmaBox, NavigationTab};
 use crate::services::{AppPrefs, BoxStorage, OpenWebifClient};
 use crate::i18n::Language;
 use crate::ui::views::{
-    BootlogoView, BoxManagerView, ChannelsView, ImageView, RemoteView, SettingsSyncView, SupportView, TimersView,
+    BootlogoView, BoxManagerView, ChannelsView, ImageView, RecordingsView, RemoteView, SettingsSyncView, SupportView, TimersView,
 };
 
 pub struct EnigmaSuiteApp {
@@ -18,6 +18,7 @@ pub struct EnigmaSuiteApp {
     pub box_manager_view: BoxManagerView,
     pub remote_view: RemoteView,
     pub channels_view: ChannelsView,
+    pub recordings_view: RecordingsView,
     pub timers_view: TimersView,
     pub sync_view: SettingsSyncView,
     pub bootlogo_view: BootlogoView,
@@ -56,6 +57,7 @@ impl Default for EnigmaSuiteApp {
             box_manager_view: BoxManagerView::default(),
             remote_view: RemoteView::default(),
             channels_view: ChannelsView::default(),
+            recordings_view: RecordingsView::default(),
             timers_view: TimersView::default(),
             sync_view: SettingsSyncView::default(),
             bootlogo_view: BootlogoView::default(),
@@ -254,9 +256,10 @@ impl eframe::App for EnigmaSuiteApp {
             ui.add_space(8.0);
             let tabs = [
                 NavigationTab::BoxManager,
-                NavigationTab::Remote,
                 NavigationTab::Channels,
-                NavigationTab::TimersAndMovies,
+                NavigationTab::Recordings,
+                NavigationTab::Timers,
+                NavigationTab::Remote,
                 NavigationTab::SettingsSync,
                 NavigationTab::Bootlogo,
                 NavigationTab::ImageManager,
@@ -320,7 +323,10 @@ impl eframe::App for EnigmaSuiteApp {
                 NavigationTab::Channels => {
                     self.channels_view.render(ui, active_box.as_ref(), self.language);
                 }
-                NavigationTab::TimersAndMovies => {
+                NavigationTab::Recordings => {
+                    self.recordings_view.render(ui, active_box.as_ref(), self.language);
+                }
+                NavigationTab::Timers | NavigationTab::TimersAndMovies => {
                     self.timers_view.render(ui, active_box.as_ref(), self.language);
                 }
                 NavigationTab::SettingsSync => {

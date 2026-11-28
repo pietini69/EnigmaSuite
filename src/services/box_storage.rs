@@ -88,8 +88,9 @@ impl BoxStorage {
                     }
                     if let Some(t) = dict.get("selectedTab") {
                         prefs.selected_tab = match t.as_str() {
+                            "Recordings" => NavigationTab::Recordings,
+                            "Timers" | "TimersAndMovies" => NavigationTab::Timers,
                             "Remote" => NavigationTab::Remote,
-                            "TimersAndMovies" => NavigationTab::TimersAndMovies,
                             "Channels" => NavigationTab::Channels,
                             "SettingsSync" => NavigationTab::SettingsSync,
                             "Bootlogo" => NavigationTab::Bootlogo,
@@ -134,8 +135,9 @@ impl BoxStorage {
         }
 
         let tab_str = match prefs.selected_tab {
+            NavigationTab::Recordings => "Recordings",
+            NavigationTab::Timers | NavigationTab::TimersAndMovies => "Timers",
             NavigationTab::Remote => "Remote",
-            NavigationTab::TimersAndMovies => "TimersAndMovies",
             NavigationTab::Channels => "Channels",
             NavigationTab::SettingsSync => "SettingsSync",
             NavigationTab::Bootlogo => "Bootlogo",

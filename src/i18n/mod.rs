@@ -34,8 +34,11 @@ impl Language {
             (Language::Finnish, NavigationTab::Channels) => "Kanavat & EPG",
             (Language::English, NavigationTab::Channels) => "Channels & EPG",
 
-            (Language::Finnish, NavigationTab::TimersAndMovies) => "Ajastukset & Tallenteet",
-            (Language::English, NavigationTab::TimersAndMovies) => "Timers & Movies",
+            (Language::Finnish, NavigationTab::Recordings) => "Tallenteet",
+            (Language::English, NavigationTab::Recordings) => "Recordings",
+
+            (Language::Finnish, NavigationTab::Timers | NavigationTab::TimersAndMovies) => "Ajastukset",
+            (Language::English, NavigationTab::Timers | NavigationTab::TimersAndMovies) => "Timers",
 
             (Language::Finnish, NavigationTab::SettingsSync) => "Asetusten synkronointi",
             (Language::English, NavigationTab::SettingsSync) => "Settings Sync",

@@ -448,6 +448,8 @@ impl OpenWebifClient {
                 let filesize_readable = m.get("filesize_readable").and_then(|v| v.as_str()).unwrap_or("").to_string();
                 let recording_time = m.get("recordingtime").and_then(|v| v.as_i64()).unwrap_or(0);
                 let length = m.get("length").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let lastseen = m.get("lastseen").and_then(|v| v.as_i64()).unwrap_or(0);
+                let begintime = m.get("begintime").and_then(|v| v.as_str()).unwrap_or("").to_string();
 
                 if !name.is_empty() || !s_ref.is_empty() {
                     list.push(MovieItem {
@@ -460,6 +462,8 @@ impl OpenWebifClient {
                         filesize_readable,
                         recording_time,
                         length,
+                        lastseen,
+                        begintime,
                     });
                 }
             }
@@ -555,6 +559,24 @@ impl OpenWebifClient {
         let path = format!("/api/moviedelete?sRef={}", urlencoding::encode(s_ref));
         let _ = Self::build_get(b, &path).call().map_err(|e| e.to_string())?;
         Ok(())
+    }
+
+    /// Deletes multiple recorded movies
+    pub fn delete_movies(b: &EnigmaBox, s_refs: &[String]) -> Result<usize, String> {
+        let mut count = 0;
+        let mut last_err = None;
+        for sref in s_refs {
+            match Self::delete_movie(b, sref) {
+                Ok(_) => count += 1,
+                Err(e) => last_err = Some(e),
+            }
+        }
+        if count == 0 && !s_refs.is_empty() {
+            if let Some(err) = last_err {
+                return Err(err);
+            }
+        }
+        Ok(count)
     }
 
     /// Captures screenshot PNG

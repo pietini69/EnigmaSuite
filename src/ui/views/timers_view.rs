@@ -1,15 +1,13 @@
 use egui::{Color32, RichText, ScrollArea, Ui};
-use crate::models::{AutoTimerRule, EnigmaBox, MovieItem, TimerItem};
+use crate::models::{AutoTimerRule, EnigmaBox, TimerItem};
 use crate::services::OpenWebifClient;
 use crate::i18n::Language;
 
 pub struct TimersView {
     pub timers: Vec<TimerItem>,
     pub autotimers: Vec<AutoTimerRule>,
-    pub movies: Vec<MovieItem>,
-    pub active_subtab: usize, // 0 = Timers, 1 = AutoTimers, 2 = Movies
+    pub active_subtab: usize, // 0 = Timers, 1 = AutoTimers
     pub status_msg: Option<String>,
-    pub movie_search: String,
     
     pub new_autotimer_name: String,
     pub new_autotimer_match: String,
@@ -17,7 +15,6 @@ pub struct TimersView {
 
     has_loaded_timers: bool,
     has_loaded_autotimers: bool,
-    has_loaded_movies: bool,
 }
 
 impl Default for TimersView {
@@ -25,16 +22,13 @@ impl Default for TimersView {
         Self {
             timers: Vec::new(),
             autotimers: Vec::new(),
-            movies: Vec::new(),
             active_subtab: 0,
             status_msg: None,
-            movie_search: String::new(),
             new_autotimer_name: String::new(),
             new_autotimer_match: String::new(),
             show_add_autotimer: false,
             has_loaded_timers: false,
             has_loaded_autotimers: false,
-            has_loaded_movies: false,
         }
     }
 }
@@ -60,18 +54,8 @@ impl TimersView {
         }
     }
 
-    pub fn load_movies(&mut self, b: &EnigmaBox) {
-        match OpenWebifClient::fetch_movies(b) {
-            Ok(list) => {
-                self.movies = list;
-                self.has_loaded_movies = true;
-            }
-            Err(e) => self.status_msg = Some(format!("Tallenteiden haku epäonnistui: {}", e)),
-        }
-    }
-
     pub fn render(&mut self, ui: &mut Ui, active_box: Option<&EnigmaBox>, _lang: Language) {
-        ui.heading("⏱ Ajastukset, Automaattiajastukset & Tallenteet");
+        ui.heading("⏱ Ajastukset & Automaattiajastukset");
 
         let b = match active_box {
             Some(b) => b,
@@ -93,16 +77,11 @@ impl TimersView {
                 self.active_subtab = 1;
                 self.load_autotimers(b);
             }
-            if ui.selectable_label(self.active_subtab == 2, format!("🎬 Tallenteet ({})", self.movies.len())).clicked() {
-                self.active_subtab = 2;
-                self.load_movies(b);
-            }
 
             if ui.button("🔄 Päivitä").clicked() {
                 match self.active_subtab {
                     0 => self.load_timers(b),
-                    1 => self.load_autotimers(b),
-                    _ => self.load_movies(b),
+                    _ => self.load_autotimers(b),
                 }
             }
         });
@@ -220,84 +199,7 @@ impl TimersView {
                     }
                 });
             }
-
-            _ => {
-                // Tab 2: Movies / Recordings
-                if !self.has_loaded_movies {
-                    self.load_movies(b);
-                }
-
-                ui.horizontal(|ui| {
-                    ui.label("🔍 Etsi tallenteista:");
-                    ui.text_edit_singleline(&mut self.movie_search);
-                    if !self.movie_search.is_empty() && ui.small_button("Tyhjennä").clicked() {
-                        self.movie_search.clear();
-                    }
-                });
-
-                ui.add_space(4.0);
-
-                let filtered_indices: Vec<usize> = self.movies
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(idx, m)| {
-                        if self.movie_search.is_empty() {
-                            Some(idx)
-                        } else {
-                            let q = self.movie_search.to_lowercase();
-                            if m.name.to_lowercase().contains(&q)
-                                || m.service_name.to_lowercase().contains(&q)
-                                || m.description.to_lowercase().contains(&q)
-                            {
-                                Some(idx)
-                            } else {
-                                None
-                            }
-                        }
-                    })
-                    .collect();
-
-                ui.strong(format!("Boksin kiintolevyn tallenteet (Näytetään {} / {})", filtered_indices.len(), self.movies.len()));
-                
-                let mut to_delete_sref = None;
-                ScrollArea::vertical().id_salt("movies_scroll").max_height(480.0).show(ui, |ui| {
-                    for &idx in &filtered_indices {
-                        if let Some(m) = self.movies.get(idx) {
-                            ui.group(|ui| {
-                                ui.horizontal(|ui| {
-                                    ui.label(RichText::new(&m.name).strong().color(Color32::from_rgb(16, 185, 129)));
-                                    if !m.service_name.is_empty() {
-                                        ui.label(format!("Kanava: {}", m.service_name));
-                                    }
-                                    if !m.filesize_readable.is_empty() {
-                                        ui.label(format!("| Koko: {}", m.filesize_readable));
-                                    }
-                                    if !m.length.is_empty() {
-                                        ui.label(format!("| Kesto: {}", m.length));
-                                    }
-
-                                    if ui.small_button("▶ Toista (VLC)").clicked() {
-                                        let stream_url = b.stream_url(&m.service_ref);
-                                        crate::services::MediaPlayer::play_stream(&stream_url, &m.name);
-                                    }
-                                    if ui.small_button("✖ Poista").clicked() {
-                                        to_delete_sref = Some(m.service_ref.clone());
-                                    }
-                                });
-                                if !m.description.is_empty() {
-                                    ui.label(&m.description);
-                                }
-                            });
-                            ui.add_space(3.0);
-                        }
-                    }
-                });
-
-                if let Some(sref) = to_delete_sref {
-                    let _ = OpenWebifClient::delete_movie(b, &sref);
-                    self.load_movies(b);
-                }
-            }
+            _ => {}
         }
     }
 }

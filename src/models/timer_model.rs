@@ -58,4 +58,27 @@ pub struct MovieItem {
     pub recording_time: i64,
     #[serde(default, rename = "length")]
     pub length: String,
+    #[serde(default, rename = "lastseen")]
+    pub lastseen: i64,
+    #[serde(default, rename = "begintime")]
+    pub begintime: String,
+}
+
+impl MovieItem {
+    pub fn is_watched(&self) -> bool {
+        self.lastseen > 0
+    }
+
+    pub fn formatted_date(&self) -> String {
+        if self.recording_time > 0 {
+            if let Some(dt) = chrono::DateTime::from_timestamp(self.recording_time, 0) {
+                let local: chrono::DateTime<chrono::Local> = chrono::DateTime::from(dt);
+                return local.format("%d.%m.%Y %H:%M").to_string();
+            }
+        }
+        if !self.begintime.is_empty() {
+            return self.begintime.clone();
+        }
+        "-".to_string()
+    }
 }

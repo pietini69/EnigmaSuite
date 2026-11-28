@@ -4,22 +4,26 @@ use uuid::Uuid;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum NavigationTab {
     BoxManager,
-    Remote,
     Channels,
-    TimersAndMovies,
+    Recordings,
+    Timers,
+    Remote,
     SettingsSync,
     Bootlogo,
     ImageManager,
     Support,
+    #[serde(alias = "TimersAndMovies")]
+    TimersAndMovies,
 }
 
 impl NavigationTab {
     pub fn icon(&self) -> &'static str {
         match self {
             NavigationTab::BoxManager => "⚙",
-            NavigationTab::Remote => "📱",
             NavigationTab::Channels => "📺",
-            NavigationTab::TimersAndMovies => "⏱",
+            NavigationTab::Recordings => "🎬",
+            NavigationTab::Timers | NavigationTab::TimersAndMovies => "⏱",
+            NavigationTab::Remote => "📱",
             NavigationTab::SettingsSync => "🔄",
             NavigationTab::Bootlogo => "🎨",
             NavigationTab::ImageManager => "💾",
