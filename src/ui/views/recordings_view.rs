@@ -209,18 +209,63 @@ impl RecordingsView {
 
         // Control Toolbar
         ui.group(|ui| {
+            // Row 1: Search, Sort & Filter
             ui.horizontal(|ui| {
                 // Search box
                 ui.label(if is_en { "Search:" } else { "Etsi:" });
                 ui.add(egui::TextEdit::singleline(&mut self.search_query)
-                    .hint_text(if is_en { "Search title, channel..." } else { "Hae nimellä, kanavalla..." })
-                    .desired_width(170.0));
+                    .hint_text(if is_en { "Search..." } else { "Hae..." })
+                    .desired_width(130.0));
                 if !self.search_query.is_empty() && ui.small_button("✖").clicked() {
                     self.search_query.clear();
                 }
 
                 ui.separator();
 
+                // Sort Mode
+                ui.label(if is_en { "Sort:" } else { "Järjestys:" });
+                let current_sort_text = match self.sort_mode {
+                    MovieSortMode::OldestFirst => if is_en { "▲ Oldest first" } else { "▲ Vanhin ensin" },
+                    MovieSortMode::NewestFirst => if is_en { "▼ Newest first" } else { "▼ Uusin ensin" },
+                    MovieSortMode::WatchedFirst => if is_en { "Watched first" } else { "Katsotut ensin" },
+                    MovieSortMode::UnwatchedFirst => if is_en { "Unwatched first" } else { "Katsomattomat ensin" },
+                    MovieSortMode::Alphabetical => if is_en { "Title (A–Z)" } else { "Nimi (A–Z)" },
+                    MovieSortMode::SizeDesc => if is_en { "Size (largest)" } else { "Koko (suurin)" },
+                };
+
+                egui::ComboBox::from_id_salt("recordings_sort_combo")
+                    .selected_text(current_sort_text)
+                    .width(150.0)
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::OldestFirst, if is_en { "▲ Oldest first" } else { "▲ Vanhin ensin" });
+                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::NewestFirst, if is_en { "▼ Newest first" } else { "▼ Uusin ensin" });
+                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::WatchedFirst, if is_en { "Watched first" } else { "Katsotut ensin" });
+                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::UnwatchedFirst, if is_en { "Unwatched first" } else { "Katsomattomat ensin" });
+                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::Alphabetical, if is_en { "Title (A–Z)" } else { "Nimi (A–Z)" });
+                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::SizeDesc, if is_en { "Size (largest)" } else { "Koko (suurin)" });
+                    });
+
+                ui.separator();
+
+                // Filter Mode
+                ui.label(if is_en { "Filter:" } else { "Suodatus:" });
+                if ui.selectable_label(self.filter_mode == MovieFilterMode::All, if is_en { "All" } else { "Kaikki" }).clicked() {
+                    self.filter_mode = MovieFilterMode::All;
+                }
+                if ui.selectable_label(self.filter_mode == MovieFilterMode::OnlyUnwatched, if is_en { "New" } else { "Uudet" }).clicked() {
+                    self.filter_mode = MovieFilterMode::OnlyUnwatched;
+                }
+                if ui.selectable_label(self.filter_mode == MovieFilterMode::OnlyWatched, if is_en { "Watched" } else { "Katsotut" }).clicked() {
+                    self.filter_mode = MovieFilterMode::OnlyWatched;
+                }
+            });
+
+            ui.add_space(4.0);
+            ui.separator();
+            ui.add_space(4.0);
+
+            // Row 2: View Mode & Selection / Batch Actions
+            ui.horizontal(|ui| {
                 // View Mode
                 ui.label(if is_en { "View:" } else { "Näkymä:" });
                 if ui.selectable_label(self.view_mode == MovieViewMode::FolderView, if is_en { "Folders" } else { "Kansiot" }).clicked() {
@@ -244,49 +289,6 @@ impl RecordingsView {
 
                 ui.separator();
 
-                // Sort Mode
-                ui.label(if is_en { "Sort:" } else { "Järjestys:" });
-                let current_sort_text = match self.sort_mode {
-                    MovieSortMode::OldestFirst => if is_en { "▲ Oldest first" } else { "▲ Vanhin ensin (aikajärjestys)" },
-                    MovieSortMode::NewestFirst => if is_en { "▼ Newest first" } else { "▼ Uusin ensin" },
-                    MovieSortMode::WatchedFirst => if is_en { "Watched first" } else { "Katsotut ensin" },
-                    MovieSortMode::UnwatchedFirst => if is_en { "Unwatched first" } else { "Katsomattomat ensin" },
-                    MovieSortMode::Alphabetical => if is_en { "Title (A–Z)" } else { "Nimi (A–Z)" },
-                    MovieSortMode::SizeDesc => if is_en { "Size (largest first)" } else { "Koko (suurin ensin)" },
-                };
-
-                egui::ComboBox::from_id_salt("recordings_sort_combo")
-                    .selected_text(current_sort_text)
-                    .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::OldestFirst, if is_en { "▲ Oldest first" } else { "▲ Vanhin ensin (aikajärjestys)" });
-                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::NewestFirst, if is_en { "▼ Newest first" } else { "▼ Uusin ensin" });
-                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::WatchedFirst, if is_en { "Watched first" } else { "Katsotut ensin" });
-                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::UnwatchedFirst, if is_en { "Unwatched first" } else { "Katsomattomat ensin" });
-                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::Alphabetical, if is_en { "Title (A–Z)" } else { "Nimi (A–Z)" });
-                        ui.selectable_value(&mut self.sort_mode, MovieSortMode::SizeDesc, if is_en { "Size (largest first)" } else { "Koko (suurin ensin)" });
-                    });
-
-                ui.separator();
-
-                // Filter Mode
-                ui.label(if is_en { "Filter:" } else { "Suodatus:" });
-                if ui.selectable_label(self.filter_mode == MovieFilterMode::All, if is_en { "All" } else { "Kaikki" }).clicked() {
-                    self.filter_mode = MovieFilterMode::All;
-                }
-                if ui.selectable_label(self.filter_mode == MovieFilterMode::OnlyUnwatched, if is_en { "New" } else { "Uudet" }).clicked() {
-                    self.filter_mode = MovieFilterMode::OnlyUnwatched;
-                }
-                if ui.selectable_label(self.filter_mode == MovieFilterMode::OnlyWatched, if is_en { "Watched" } else { "Katsotut" }).clicked() {
-                    self.filter_mode = MovieFilterMode::OnlyWatched;
-                }
-            });
-
-            ui.add_space(3.0);
-            ui.separator();
-            ui.add_space(3.0);
-
-            // Selection & Batch Action Toolbar
-            ui.horizontal(|ui| {
                 // Quick Select buttons
                 if ui.button(if is_en { "Select all" } else { "Valitse kaikki" }).on_hover_text(if is_en { "Select all visible recordings" } else { "Valitse kaikki näkyvät tallenteet" }).clicked() {
                     for m in &self.movies {
@@ -331,7 +333,8 @@ impl RecordingsView {
                 }
 
                 if !self.selected_refs.is_empty() {
-                    if ui.button(if is_en { "Clear selection" } else { "Tyhjennä valinnat" }).clicked() {
+                    ui.separator();
+                    if ui.button(if is_en { "Clear" } else { "Tyhjennä" }).clicked() {
                         self.selected_refs.clear();
                     }
 
@@ -538,82 +541,86 @@ impl RecordingsView {
                             // Folder Header
                             ui.horizontal(|ui| {
                                 if is_folder {
-                                    let arrow = if is_open { "▼" } else { "▶" };
-                                    if ui.button(RichText::new(arrow).strong()).clicked() {
-                                        if is_open {
-                                            self.open_folders.remove(&key);
-                                        } else {
-                                            self.open_folders.insert(key.clone());
-                                        }
-                                    }
-
-                                    // Folder checkbox
-                                    let mut cb_state = folder_all_selected;
-                                    if ui.checkbox(&mut cb_state, "").clicked() {
-                                        if folder_all_selected {
-                                            for it in items {
-                                                self.selected_refs.remove(&it.service_ref);
+                                    // Action buttons docked right: Select duplicates button
+                                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                        if !folder_dupes.is_empty() {
+                                            let dupe_folder_text = if is_en {
+                                                format!("Select duplicates ({})", folder_dupes.len())
+                                            } else {
+                                                format!("Valitse kaksoiskappaleet ({} kpl)", folder_dupes.len())
+                                            };
+                                            let dupe_folder_hover = if is_en {
+                                                "Select duplicate episodes in this folder (same title & description)"
+                                            } else {
+                                                "Valitse tämän kansion kaksoiskappaleet (sama nimi ja kuvaus)"
+                                            };
+                                            if ui.small_button(RichText::new(dupe_folder_text).color(Color32::from_rgb(194, 65, 12)).strong())
+                                                .on_hover_text(dupe_folder_hover)
+                                                .clicked()
+                                            {
+                                                self.selected_refs.extend(folder_dupes.clone());
                                             }
-                                        } else {
-                                            for it in items {
-                                                self.selected_refs.insert(it.service_ref.clone());
+                                        }
+
+                                        // Left content: Arrow, checkbox, title, count, badges, size
+                                        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                                            let arrow = if is_open { "▼" } else { "▶" };
+                                            if ui.button(RichText::new(arrow).strong()).clicked() {
+                                                if is_open {
+                                                    self.open_folders.remove(&key);
+                                                } else {
+                                                    self.open_folders.insert(key.clone());
+                                                }
                                             }
-                                        }
-                                    }
 
-                                    // Folder Title & Badges
-                                    let folder_title = if is_en { format!("Folder: {}", key) } else { format!("Kansio: {}", key) };
-                                    let heading_color = if folder_all_watched {
-                                        Color32::from_rgb(100, 116, 139) // Muted if all watched
-                                    } else {
-                                        Color32::from_rgb(15, 23, 42) // Solid dark if new episodes
-                                    };
-                                    ui.label(RichText::new(folder_title).strong().color(heading_color).size(15.0));
+                                            // Folder checkbox
+                                            let mut cb_state = folder_all_selected;
+                                            if ui.checkbox(&mut cb_state, "").clicked() {
+                                                if folder_all_selected {
+                                                    for it in items {
+                                                        self.selected_refs.remove(&it.service_ref);
+                                                    }
+                                                } else {
+                                                    for it in items {
+                                                        self.selected_refs.insert(it.service_ref.clone());
+                                                    }
+                                                }
+                                            }
 
-                                    let ep_count_str = if is_en { format!("({} episodes)", items.len()) } else { format!("({} jaksoa)", items.len()) };
-                                    ui.label(RichText::new(ep_count_str).color(Color32::from_rgb(100, 116, 139)));
+                                            // Folder Title & Badges
+                                            let folder_title = if is_en { format!("Folder: {}", key) } else { format!("Kansio: {}", key) };
+                                            let heading_color = if folder_all_watched {
+                                                Color32::from_rgb(100, 116, 139) // Muted if all watched
+                                            } else {
+                                                Color32::from_rgb(15, 23, 42) // Solid dark if new episodes
+                                            };
+                                            ui.label(RichText::new(folder_title).strong().color(heading_color).size(15.0));
 
-                                    if folder_all_watched {
-                                        ui.colored_label(Color32::from_rgb(180, 83, 9), if is_en { "[All watched]" } else { "[Kaikki katsottu]" });
-                                    } else if folder_watched_count > 0 {
-                                        let unwatched_label = if is_en {
-                                            format!("[{} unwatched]", items.len() - folder_watched_count)
-                                        } else {
-                                            format!("[{} katsomatta]", items.len() - folder_watched_count)
-                                        };
-                                        ui.colored_label(Color32::from_rgb(22, 101, 52), unwatched_label);
-                                    } else {
-                                        ui.colored_label(Color32::from_rgb(22, 101, 52), if is_en { "[All new]" } else { "[Kaikki uusia]" });
-                                    }
+                                            let ep_count_str = if is_en { format!("({} episodes)", items.len()) } else { format!("({} jaksoa)", items.len()) };
+                                            ui.label(RichText::new(ep_count_str).color(Color32::from_rgb(100, 116, 139)));
 
-                                    let folder_size_mb: f64 = items.iter().map(|m| m.filesize as f64).sum::<f64>() / (1024.0 * 1024.0);
-                                    let folder_size_str = if folder_size_mb > 1024.0 {
-                                        format!("{:.1} GB", folder_size_mb / 1024.0)
-                                    } else {
-                                        format!("{:.0} MB", folder_size_mb)
-                                    };
-                                    ui.label(RichText::new(format!("| {}", folder_size_str)).small().color(Color32::GRAY));
+                                            if folder_all_watched {
+                                                ui.colored_label(Color32::from_rgb(180, 83, 9), if is_en { "[All watched]" } else { "[Kaikki katsottu]" });
+                                            } else if folder_watched_count > 0 {
+                                                let unwatched_label = if is_en {
+                                                    format!("[{} unwatched]", items.len() - folder_watched_count)
+                                                } else {
+                                                    format!("[{} katsomatta]", items.len() - folder_watched_count)
+                                                };
+                                                ui.colored_label(Color32::from_rgb(22, 101, 52), unwatched_label);
+                                            } else {
+                                                ui.colored_label(Color32::from_rgb(22, 101, 52), if is_en { "[All new]" } else { "[Kaikki uusia]" });
+                                            }
 
-                                    // Button to select duplicate episodes in this folder
-                                    if !folder_dupes.is_empty() {
-                                        ui.add_space(8.0);
-                                        let dupe_folder_text = if is_en {
-                                            format!("Select duplicates ({})", folder_dupes.len())
-                                        } else {
-                                            format!("Valitse kaksoiskappaleet ({} kpl)", folder_dupes.len())
-                                        };
-                                        let dupe_folder_hover = if is_en {
-                                            "Select duplicate episodes in this folder (same title & description)"
-                                        } else {
-                                            "Valitse tämän kansion kaksoiskappaleet (sama nimi ja kuvaus)"
-                                        };
-                                        if ui.small_button(RichText::new(dupe_folder_text).color(Color32::from_rgb(194, 65, 12)).strong())
-                                            .on_hover_text(dupe_folder_hover)
-                                            .clicked()
-                                        {
-                                            self.selected_refs.extend(folder_dupes.clone());
-                                        }
-                                    }
+                                            let folder_size_mb: f64 = items.iter().map(|m| m.filesize as f64).sum::<f64>() / (1024.0 * 1024.0);
+                                            let folder_size_str = if folder_size_mb > 1024.0 {
+                                                format!("{:.1} GB", folder_size_mb / 1024.0)
+                                            } else {
+                                                format!("{:.0} MB", folder_size_mb)
+                                            };
+                                            ui.label(RichText::new(format!("| {}", folder_size_str)).small().color(Color32::GRAY));
+                                        });
+                                    });
                                 }
                             });
 
@@ -627,76 +634,84 @@ impl RecordingsView {
                                     let watched = self.is_movie_watched(m);
 
                                     ui.horizontal(|ui| {
-                                        if is_folder {
-                                            ui.add_space(24.0); // Indent episodes under folder
-                                        }
-
-                                        // Item checkbox
-                                        if ui.checkbox(&mut is_sel, "").clicked() {
-                                            if is_sel {
-                                                self.selected_refs.insert(m.service_ref.clone());
-                                            } else {
-                                                self.selected_refs.remove(&m.service_ref);
+                                        // Action buttons docked right: Delete, Mark Watched, Play
+                                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                            if ui.small_button(if is_en { "✖ Delete" } else { "✖ Poista" })
+                                                .on_hover_text(if is_en { "Delete this recording from receiver" } else { "Poista tämä tallenne boksista" })
+                                                .clicked()
+                                            {
+                                                single_delete_sref = Some(m.service_ref.clone());
                                             }
-                                        }
 
-                                        // Watched status indicator badge
-                                        if watched {
-                                            ui.colored_label(Color32::from_rgb(180, 83, 9), if is_en { "● Watched" } else { "● Katsottu" });
-                                        } else {
-                                            ui.colored_label(Color32::from_rgb(22, 101, 52), if is_en { "● New" } else { "● Uusi" });
-                                        }
+                                            let eye_btn = if watched {
+                                                if is_en { "Mark New" } else { "Mark Uusi" }
+                                            } else {
+                                                if is_en { "Mark Watched" } else { "Mark Katsottu" }
+                                            };
+                                            if ui.small_button(eye_btn).on_hover_text(if is_en { "Toggle watched status" } else { "Vaihda katsottu-tilaa" }).clicked() {
+                                                toggle_watched_sref = Some(m.service_ref.clone());
+                                            }
 
-                                        // Duplicate indicator badge
-                                        if is_folder && folder_dupes.contains(&m.service_ref) {
-                                            ui.colored_label(Color32::from_rgb(194, 65, 12), if is_en { "⚠️ Duplicate" } else { "⚠️ Kaksoiskappale" })
-                                                .on_hover_text(if is_en {
-                                                    "Another recording exists in this folder with the exact same title and description"
+                                            if ui.small_button(if is_en { "▶ Play (VLC)" } else { "▶ Toista (VLC)" }).clicked() {
+                                                let stream_url = b.stream_url(&m.service_ref);
+                                                crate::services::MediaPlayer::play_stream(&stream_url, &m.name);
+                                            }
+
+                                            // Left content: Checkbox, badges, title, compact metadata
+                                            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                                                if is_folder {
+                                                    ui.add_space(20.0); // Indent episodes under folder
+                                                }
+
+                                                // Item checkbox
+                                                if ui.checkbox(&mut is_sel, "").clicked() {
+                                                    if is_sel {
+                                                        self.selected_refs.insert(m.service_ref.clone());
+                                                    } else {
+                                                        self.selected_refs.remove(&m.service_ref);
+                                                    }
+                                                }
+
+                                                // Watched status indicator badge
+                                                if watched {
+                                                    ui.colored_label(Color32::from_rgb(180, 83, 9), if is_en { "● Watched" } else { "● Katsottu" });
                                                 } else {
-                                                    "Tässä kansiossa on toinen tallenne täsmälleen samalla nimellä ja kuvauksella"
-                                                });
-                                        }
+                                                    ui.colored_label(Color32::from_rgb(22, 101, 52), if is_en { "● New" } else { "● Uusi" });
+                                                }
 
-                                        // Title
-                                        let title_color = if watched {
-                                            Color32::from_rgb(100, 116, 139)
-                                        } else {
-                                            Color32::from_rgb(15, 23, 42)
-                                        };
-                                        ui.label(RichText::new(&m.name).strong().color(title_color));
+                                                // Duplicate indicator badge
+                                                if is_folder && folder_dupes.contains(&m.service_ref) {
+                                                    ui.colored_label(Color32::from_rgb(194, 65, 12), if is_en { "⚠️ Duplicate" } else { "⚠️ Kaksoiskappale" })
+                                                        .on_hover_text(if is_en {
+                                                            "Another recording exists in this folder with the exact same title and description"
+                                                        } else {
+                                                            "Tässä kansiossa on toinen tallenne täsmälleen samalla nimellä ja kuvauksella"
+                                                        });
+                                                }
 
-                                        // Date & Time
-                                        ui.label(RichText::new(m.formatted_date()).color(Color32::from_rgb(71, 85, 105)));
+                                                // Title
+                                                let title_color = if watched {
+                                                    Color32::from_rgb(100, 116, 139)
+                                                } else {
+                                                    Color32::from_rgb(15, 23, 42)
+                                                };
+                                                ui.label(RichText::new(&m.name).strong().color(title_color));
 
-                                        // Length & Size
-                                        if !m.length.is_empty() {
-                                            ui.label(if is_en { format!("Duration: {}", m.length) } else { format!("Kesto: {}", m.length) });
-                                        }
-                                        if !m.filesize_readable.is_empty() {
-                                            ui.label(if is_en { format!("Size: {}", m.filesize_readable) } else { format!("Koko: {}", m.filesize_readable) });
-                                        }
-                                        if !m.service_name.is_empty() {
-                                            ui.label(if is_en { format!("Channel: {}", m.service_name) } else { format!("Kanava: {}", m.service_name) });
-                                        }
+                                                // Date & Time
+                                                ui.label(RichText::new(m.formatted_date()).color(Color32::from_rgb(71, 85, 105)));
 
-                                        // Action buttons
-                                        if ui.small_button(if is_en { "▶ Play (VLC)" } else { "▶ Toista (VLC)" }).clicked() {
-                                            let stream_url = b.stream_url(&m.service_ref);
-                                            crate::services::MediaPlayer::play_stream(&stream_url, &m.name);
-                                        }
-
-                                        let eye_btn = if watched {
-                                            if is_en { "Mark New" } else { "Mark Uusi" }
-                                        } else {
-                                            if is_en { "Mark Watched" } else { "Mark Katsottu" }
-                                        };
-                                        if ui.small_button(eye_btn).on_hover_text(if is_en { "Toggle watched status" } else { "Vaihda katsottu-tilaa" }).clicked() {
-                                            toggle_watched_sref = Some(m.service_ref.clone());
-                                        }
-
-                                        if ui.small_button(if is_en { "✖ Delete" } else { "✖ Poista" }).on_hover_text(if is_en { "Delete this recording from receiver" } else { "Poista tämä tallenne boksista" }).clicked() {
-                                            single_delete_sref = Some(m.service_ref.clone());
-                                        }
+                                                // Compact metadata
+                                                if !m.length.is_empty() {
+                                                    ui.label(RichText::new(format!("• {}", m.length)).small().color(Color32::from_rgb(100, 116, 139)));
+                                                }
+                                                if !m.filesize_readable.is_empty() {
+                                                    ui.label(RichText::new(format!("• {}", m.filesize_readable)).small().color(Color32::from_rgb(100, 116, 139)));
+                                                }
+                                                if !m.service_name.is_empty() {
+                                                    ui.label(RichText::new(format!("• {}", m.service_name)).small().color(Color32::from_rgb(100, 116, 139)));
+                                                }
+                                            });
+                                        });
                                     });
 
                                     if !m.description.is_empty() {
@@ -723,60 +738,68 @@ impl RecordingsView {
 
                     ui.group(|ui| {
                         ui.horizontal(|ui| {
-                            if ui.checkbox(&mut is_sel, "").clicked() {
-                                if is_sel {
-                                    self.selected_refs.insert(m.service_ref.clone());
-                                } else {
-                                    self.selected_refs.remove(&m.service_ref);
+                            // Action buttons docked right (always visible)
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                if ui.small_button(if is_en { "✖ Delete" } else { "✖ Poista" })
+                                    .on_hover_text(if is_en { "Delete this recording from receiver" } else { "Poista tämä tallenne boksista" })
+                                    .clicked()
+                                {
+                                    single_delete_sref = Some(m.service_ref.clone());
                                 }
-                            }
 
-                            // Watched status indicator badge
-                            if watched {
-                                ui.colored_label(Color32::from_rgb(180, 83, 9), if is_en { "● Watched" } else { "● Katsottu" });
-                            } else {
-                                ui.colored_label(Color32::from_rgb(22, 101, 52), if is_en { "● New" } else { "● Uusi" });
-                            }
+                                let eye_btn = if watched {
+                                    if is_en { "Mark New" } else { "Mark Uusi" }
+                                } else {
+                                    if is_en { "Mark Watched" } else { "Mark Katsottu" }
+                                };
+                                if ui.small_button(eye_btn).on_hover_text(if is_en { "Toggle watched status" } else { "Vaihda katsottu-tilaa" }).clicked() {
+                                    toggle_watched_sref = Some(m.service_ref.clone());
+                                }
 
-                            // Name & Channel
-                            let title_color = if watched {
-                                Color32::from_rgb(100, 116, 139)
-                            } else {
-                                Color32::from_rgb(15, 23, 42)
-                            };
-                            ui.label(RichText::new(&m.name).strong().color(title_color).size(14.0));
+                                if ui.small_button(if is_en { "▶ Play (VLC)" } else { "▶ Toista (VLC)" }).clicked() {
+                                    let stream_url = b.stream_url(&m.service_ref);
+                                    crate::services::MediaPlayer::play_stream(&stream_url, &m.name);
+                                }
 
-                            // Date & Time
-                            ui.label(RichText::new(m.formatted_date()).color(Color32::from_rgb(71, 85, 105)));
+                                // Left content
+                                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                                    if ui.checkbox(&mut is_sel, "").clicked() {
+                                        if is_sel {
+                                            self.selected_refs.insert(m.service_ref.clone());
+                                        } else {
+                                            self.selected_refs.remove(&m.service_ref);
+                                        }
+                                    }
 
-                            if !m.length.is_empty() {
-                                ui.label(if is_en { format!("Duration: {}", m.length) } else { format!("Kesto: {}", m.length) });
-                            }
-                            if !m.filesize_readable.is_empty() {
-                                ui.label(if is_en { format!("Size: {}", m.filesize_readable) } else { format!("Koko: {}", m.filesize_readable) });
-                            }
-                            if !m.service_name.is_empty() {
-                                ui.label(if is_en { format!("Channel: {}", m.service_name) } else { format!("Kanava: {}", m.service_name) });
-                            }
+                                    // Watched status indicator badge
+                                    if watched {
+                                        ui.colored_label(Color32::from_rgb(180, 83, 9), if is_en { "● Watched" } else { "● Katsottu" });
+                                    } else {
+                                        ui.colored_label(Color32::from_rgb(22, 101, 52), if is_en { "● New" } else { "● Uusi" });
+                                    }
 
-                            // Actions
-                            if ui.small_button(if is_en { "▶ Play (VLC)" } else { "▶ Toista (VLC)" }).clicked() {
-                                let stream_url = b.stream_url(&m.service_ref);
-                                crate::services::MediaPlayer::play_stream(&stream_url, &m.name);
-                            }
+                                    // Name & Channel
+                                    let title_color = if watched {
+                                        Color32::from_rgb(100, 116, 139)
+                                    } else {
+                                        Color32::from_rgb(15, 23, 42)
+                                    };
+                                    ui.label(RichText::new(&m.name).strong().color(title_color).size(14.0));
 
-                            let eye_btn = if watched {
-                                if is_en { "Mark New" } else { "Mark Uusi" }
-                            } else {
-                                if is_en { "Mark Watched" } else { "Mark Katsottu" }
-                            };
-                            if ui.small_button(eye_btn).on_hover_text(if is_en { "Toggle watched status" } else { "Vaihda katsottu-tilaa" }).clicked() {
-                                toggle_watched_sref = Some(m.service_ref.clone());
-                            }
+                                    // Date & Time
+                                    ui.label(RichText::new(m.formatted_date()).color(Color32::from_rgb(71, 85, 105)));
 
-                            if ui.small_button(if is_en { "✖ Delete" } else { "✖ Poista" }).clicked() {
-                                single_delete_sref = Some(m.service_ref.clone());
-                            }
+                                    if !m.length.is_empty() {
+                                        ui.label(RichText::new(format!("• {}", m.length)).small().color(Color32::from_rgb(100, 116, 139)));
+                                    }
+                                    if !m.filesize_readable.is_empty() {
+                                        ui.label(RichText::new(format!("• {}", m.filesize_readable)).small().color(Color32::from_rgb(100, 116, 139)));
+                                    }
+                                    if !m.service_name.is_empty() {
+                                        ui.label(RichText::new(format!("• {}", m.service_name)).small().color(Color32::from_rgb(100, 116, 139)));
+                                    }
+                                });
+                            });
                         });
 
                         if !m.description.is_empty() {

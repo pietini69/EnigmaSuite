@@ -10,7 +10,7 @@ fn main() -> eframe::Result<()> {
 
     let mut viewport = eframe::egui::ViewportBuilder::default()
         .with_title("EnigmaSuite V2")
-        .with_inner_size([1120.0, 750.0])
+        .with_inner_size([1180.0, 780.0])
         .with_min_inner_size([880.0, 550.0]);
 
     if let Some(icon) = icon_data {
