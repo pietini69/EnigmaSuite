@@ -1,0 +1,65 @@
+============================================================
+ENIGMASUITE — MICROSOFT STORE LISTING (ENGLISH)
+============================================================
+
+[PRODUCT NAME]
+EnigmaSuite
+
+[SHORT DESCRIPTION] (max 270 chars)
+The ultimate native management suite for Enigma2 satellite receivers. Channel editor (lamedb), virtual remote, deep settings diff, streaming, and custom MVI bootlogos.
+
+[FULL DESCRIPTION]
+EnigmaSuite delivers a fast, modern desktop experience for managing Enigma2 set-top boxes (Vu+, Dreambox, Gigablue, Octagon) directly from your Windows PC. Replace bulky Java tools and web interfaces with a sleek, performant application.
+
+KEY CAPABILITIES:
+
+• Bouquets & lamedb:
+  Full editing support for service registries (lamedb v4 & v5) and favorites (userbouquet). Supports all DVB service types (TV, Radio, 4K UHD, Data). High-speed FTP transfer directly to your box.
+
+• Virtual Remote & Live Streaming:
+  Control your box with intuitive keyboard shortcuts or on-screen buttons. Inspect real-time status (standby, volume, SNR signal) and launch live TV streams in one click.
+
+• Settings Diff & rootfs Inspection:
+  Unique diagnostic tool: compare your running /etc/enigma2/settings file against backups or extract defaults directly from distribution packages (rootfs.tar.bz2).
+
+• Image Manager (NEW):
+  Full image backups directly from your receiver (Vu+ 4K & MIPS) and effortless image flashing with built-in ofgwrite engine directly from your desktop.
+
+• MVI Bootlogo Studio:
+  Convert standard images (PNG/JPEG) into native Enigma2 MVI format (bootlogo, backdrop, radio) instantly. Includes bundled FFmpeg engine.
+
+• Timers & EPG:
+  Manage recordings and inspect electronic program guides with clarity.
+
+• Privacy First:
+  100% local operation. No telemetry, no external servers, no tracking. Communication occurs strictly between your PC and your local receiver.
+
+[FEATURES] (1 per line)
+Native and performant Windows application (WPF)
+Complete bouquet and channel list editor
+DVB service registry support (lamedb v4 & v5)
+Virtual remote control and real-time box diagnostics
+One-click live TV stream playback
+Settings Diff comparison against backups and rootfs archives
+Image Manager: complete image backups and flashing (ofgwrite)
+MVI bootlogo and radio screen generator
+Bundled FFmpeg engine for seamless conversion
+Zero telemetry: 100% private and ad-free
+
+[SEARCH TERMS] (max 7 terms)
+Enigma2, VuPlus, Dreambox, channel editor, lamedb, remote control, satellite receiver
+
+[COPYRIGHT]
+© 2026 Niko Pietinen / PNP Software
+
+[PRIVACY POLICY URL]
+https://enigmasuite.pages.dev/privacy.html
+
+[SUPPORT URL]
+https://enigmasuite.pages.dev
+
+[CATEGORY]
+Utilities & tools / Productivity
+
+[AGE RATING]
+PEGI 3 / Everyone — No violence, no objectionable content.

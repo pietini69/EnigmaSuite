@@ -3,4 +3,7 @@
 **/*.rs.bk
 *.dmg
 *.zip
+*.msix
+*.exe
 .DS_Store
+scripts/bin/

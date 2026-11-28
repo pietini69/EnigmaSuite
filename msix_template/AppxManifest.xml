@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+
+  <!-- HUOMIO: Kun luot sovelluksen Microsoft Partner Centerissä, korvaa Identity Name ja Publisher Microsoftin antamilla arvoilla! -->
+  <Identity
+    Name="NikoPietinen.EnigmaSuite"
+    Publisher="CN=4A9BCEDB-AE43-4458-8D7F-93B903D8A60F"
+    Version="2.0.0.0"
+    ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>EnigmaSuite</DisplayName>
+    <PublisherDisplayName>Niko Pietinen</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <Description>Kattava Enigma2-laitteiden hallinta- ja kaukosäädinsovellus Windowsille. Sisältää pääsovelluksen ja tehtäväpalkin EnigmaMenu-pikakaukosäätimen.</Description>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.22621.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-US" />
+    <Resource Language="fi-FI" />
+  </Resources>
+
+  <Applications>
+    <!-- 1. EnigmaSuite Desktop Main App -->
+    <Application Id="App"
+      Executable="EnigmaSuite.exe"
+      EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="EnigmaSuite"
+        Description="Kattava Enigma2-laitteiden hallinta- ja kaukosäädinsovellus Windowsille. Kanavaeditori, suoratoisto ja MVI-kuvat."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile
+          Wide310x150Logo="Assets\Wide310x150Logo.png"
+          Square310x310Logo="Assets\Square310x310Logo.png"
+          Square71x71Logo="Assets\Square71x71Logo.png">
+          <uap:ShowNameOnTiles>
+            <uap:ShowOn Tile="square150x150Logo" />
+            <uap:ShowOn Tile="wide310x150Logo" />
+            <uap:ShowOn Tile="square310x310Logo" />
+          </uap:ShowNameOnTiles>
+        </uap:DefaultTile>
+        <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#0A0F1D" />
+      </uap:VisualElements>
+    </Application>
+
+    <!-- 2. EnigmaMenu System Tray Companion -->
+    <Application Id="EnigmaMenu"
+      Executable="EnigmaTray.exe"
+      EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="EnigmaMenu"
+        Description="Kevyt Enigma2-pikavalikko ja kaukosäädin Windowsin tehtäväpalkkiin."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile
+          Wide310x150Logo="Assets\Wide310x150Logo.png"
+          Square310x310Logo="Assets\Square310x310Logo.png"
+          Square71x71Logo="Assets\Square71x71Logo.png">
+          <uap:ShowNameOnTiles>
+            <uap:ShowOn Tile="square150x150Logo" />
+            <uap:ShowOn Tile="wide310x150Logo" />
+            <uap:ShowOn Tile="square310x310Logo" />
+          </uap:ShowNameOnTiles>
+        </uap:DefaultTile>
+        <uap:SplashScreen Image="Assets\SplashScreen.png" BackgroundColor="#0A0F1D" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

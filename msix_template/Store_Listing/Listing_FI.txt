@@ -1,0 +1,65 @@
+============================================================
+ENIGMASUITE — MICROSOFT STORE KAUPPATIEDOT (SUOMI)
+============================================================
+
+[SOVELLUKSEN NIMI / PRODUCT NAME]
+EnigmaSuite
+
+[LYHYT KUVAUS / SHORT DESCRIPTION] (max 270 merkkiä)
+Kattava ja moderni Enigma2-digiboksien hallintasovellus Windowsille. Kanavaeditori (lamedb), virtuaalinen kaukosäädin, asetusten syvävertailu, suoratoisto ja MVI-käynnistyskuvat.
+
+[TÄYSI KUVAUS / FULL DESCRIPTION]
+EnigmaSuite tuo sujuvan ja modernin työpöytäkokemuksen Enigma2-digiboksisi (esim. Vu+, Dreambox, Gigablue, Octagon) hallintaan suoraan Windows-tietokoneellasi. Ei enää vanhentuneita Java-työkaluja tai selainkankeutta – kaikki toiminnot toimivat salamannopeasti ja natiivisti.
+
+KESKEISET OMINAISUUDET:
+
+• Suosikkiluettelot & lamedb:
+  Muokkaa kanavanippuja (userbouquet) ja kanavarekisteriä (lamedb v4 & v5). Täysi tuki kaikille DVB-palvelutyypeille (TV, Radio, 4K UHD, Data). Nopea siirto suoraan boksiin FTP-yhteydellä.
+
+• Virtuaalinen kaukosäädin & suoratoisto:
+  Ohjaa laitetta näppäinoikoteillä tai ruudun säätimillä. Tarkastele laitteen tilaa (valmiustila, äänenvoimakkuus, SNR-signaali) ja käynnistä suoratoisto (m3u8/VLC) yhdellä klikkauksella.
+
+• Asetusten syvävertailu (Settings Diff):
+  Ainutlaatuinen tarkastustyökalu: vertaile laitteesi aktiivista /etc/enigma2/settings -tiedostoa varmuuskopioihin tai pura oletusasetukset suoraan jakelupaketeista (rootfs.tar.bz2).
+
+• Image Manager (Uutta!):
+  Ota täydet imagen varmuuskopiot suoraan boksin muistista (Vu+ 4K ja MIPS) ja asenna (flashaa) uusia imageja helppokäyttöisesti ofgwrite-työkalulla suoraan tietokoneelta.
+
+• MVI Bootlogo Studio:
+  Muunna tavalliset kuvat (PNG/JPEG) Enigma2:n MVI-muotoon sekunnin murto-osassa ja siirrä suoraan laitteeseen. Pakettiin sisältyy valmiiksi integroitu FFmpeg.
+
+• Ajastimet & EPG:
+  Hallitse ajastettuja tallennuksia ja selaa ohjelmaopasta vaivattomasti.
+
+• Yksityisyys edellä:
+  Täysin paikallinen sovellus. Ei telemetriaa, ei ulkoisia palvelimia, ei käyttäjäseurantaa. Kaikki verkkoliikenne tapahtuu vain oman kotiverkkosi digiboksin välillä.
+
+[OMINAISUUDET / FEATURES] (1 per rivi)
+Natiivi ja nopea Windows-käyttöliittymä (WPF)
+Täysi kanavaluetteloiden ja suosikkien (userbouquet) muokkaus
+DVB-rekisterien (lamedb v4 ja v5) tuki
+Virtuaalinen kaukosäädin ja reaaliaikainen tilanvalvonta
+Live TV -suoratoiston pikakäynnistys
+Asetusten syvävertailu (Settings Diff) ja rootfs-tuki
+Image Manager: imagen varmuuskopiointi ja asennus (ofgwrite)
+MVI-käynnistyskuvien ja radiokuvien nopea muunnin
+Mukana toimitettu sisäänrakennettu FFmpeg
+100 % paikallinen ja yksityinen: ei mainoksia tai seurantaa
+
+[HAKUSANAT / SEARCH TERMS] (max 7 kpl)
+Enigma2, Vu+, Dreambox, kanavaeditori, lamedb, kaukosäädin, digiboksi
+
+[TEKIJÄNOIKEUS / COPYRIGHT]
+© 2026 Niko Pietinen / PNP Software
+
+[TIETOSUOJASELOSTEEN URL / PRIVACY POLICY]
+https://enigmasuite.pages.dev/privacy.html
+
+[TUKISIVUSTO / SUPPORT URL]
+https://enigmasuite.pages.dev
+
+[KATEGORIA / CATEGORY]
+Apuohjelmat ja työkalut (Utilities & tools) / Valmistavuus (Productivity)
+
+[IKÄRAJA / IARC RATING]
+Kaikille sallittu (PEGI 3) — Ei väkivaltaa, ei haitallista sisältöä.

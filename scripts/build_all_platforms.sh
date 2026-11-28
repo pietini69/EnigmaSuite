@@ -39,6 +39,17 @@ EOF
     (cd "$DIST_DIR/win_tmp" && zip -r "../EnigmaSuite-${VERSION}-windows-x64.zip" EnigmaSuite.exe EnigmaTray.exe README_WINDOWS.txt)
     rm -rf "$DIST_DIR/win_tmp"
     echo "    ✅ Windows package built: $DIST_DIR/EnigmaSuite-${VERSION}-windows-x64.zip"
+
+    # Microsoft Store MSIX Package
+    if [ -f "$PROJECT_DIR/scripts/bin/makemsix" ] && [ -d "$PROJECT_DIR/msix_template" ]; then
+        echo "    Packaging Microsoft Store MSIX package (EnigmaSuite + EnigmaMenu)..."
+        cp "$PROJECT_DIR/target/x86_64-pc-windows-msvc/release/enigma_suite.exe" "$PROJECT_DIR/msix_template/EnigmaSuite.exe"
+        cp "$PROJECT_DIR/target/x86_64-pc-windows-msvc/release/enigma_tray.exe" "$PROJECT_DIR/msix_template/EnigmaTray.exe"
+        rm -f "$PROJECT_DIR/msix_template/AppxBlockMap.xml" "$PROJECT_DIR/msix_template/[Content_Types].xml"
+        
+        "$PROJECT_DIR/scripts/bin/makemsix" pack -d "$PROJECT_DIR/msix_template" -p "$DIST_DIR/EnigmaSuite-${VERSION}.msix"
+        echo "    ✅ Microsoft Store MSIX package built: $DIST_DIR/EnigmaSuite-${VERSION}.msix"
+    fi
 else
     echo "    (cargo-xwin not installed, skipping Windows cross-build)"
 fi
