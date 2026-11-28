@@ -96,6 +96,54 @@ impl RecordingsView {
         }
     }
 
+    /// Finds duplicate recordings within a slice of items (e.g. inside a program folder).
+    /// A recording is considered a duplicate if there is an earlier recording
+    /// with the exact same non-empty name and non-empty description.
+    /// The oldest recording is retained as the original, and subsequent copies are marked as duplicates.
+    pub fn find_folder_duplicates(items: &[MovieItem]) -> Vec<String> {
+        let mut grouped: HashMap<(String, String), Vec<&MovieItem>> = HashMap::new();
+        for m in items {
+            let name = m.name.trim().to_lowercase();
+            let desc = m.description.trim().to_lowercase();
+            if !name.is_empty() && !desc.is_empty() {
+                grouped.entry((name, desc)).or_default().push(m);
+            }
+        }
+
+        let mut duplicates = Vec::new();
+        for (_, mut group) in grouped {
+            if group.len() > 1 {
+                // Sort oldest first (smallest recording_time) so the original is at index 0
+                group.sort_by_key(|m| m.recording_time);
+                for dupe in &group[1..] {
+                    duplicates.push(dupe.service_ref.clone());
+                }
+            }
+        }
+        duplicates
+    }
+
+    /// Finds all duplicates across all virtual program folders.
+    pub fn find_all_folder_duplicates(movies: &[MovieItem]) -> Vec<String> {
+        let mut groups: HashMap<String, Vec<MovieItem>> = HashMap::new();
+        for m in movies {
+            let key = if m.name.trim().is_empty() {
+                "Muut tallenteet".to_string()
+            } else {
+                m.name.trim().to_string()
+            };
+            groups.entry(key).or_default().push(m.clone());
+        }
+
+        let mut all_dupes = Vec::new();
+        for (_, items) in groups {
+            if items.len() >= 2 {
+                all_dupes.extend(Self::find_folder_duplicates(&items));
+            }
+        }
+        all_dupes
+    }
+
     pub fn render(&mut self, ui: &mut Ui, active_box: Option<&EnigmaBox>, lang: Language) {
         let is_en = lang == Language::English;
 
@@ -250,6 +298,34 @@ impl RecordingsView {
                     for m in &self.movies {
                         if self.is_movie_watched(m) {
                             self.selected_refs.insert(m.service_ref.clone());
+                        }
+                    }
+                }
+
+                // Duplicates selection button (only in Folder view)
+                if self.view_mode == MovieViewMode::FolderView {
+                    let all_dupe_refs = Self::find_all_folder_duplicates(&self.movies);
+                    let dupe_count = all_dupe_refs.len();
+                    if dupe_count > 0 {
+                        let dupe_text = if is_en {
+                            format!("Select duplicates ({})", dupe_count)
+                        } else {
+                            format!("Valitse kaksoiskappaleet ({} kpl)", dupe_count)
+                        };
+                        let dupe_hover = if is_en {
+                            "Select duplicate episodes across all folders (same title & description)"
+                        } else {
+                            "Valitse kaksoiskappaleet kaikista ohjelmakansioista (sama nimi ja kuvaus)"
+                        };
+                        let dupe_btn = ui.add(
+                            egui::Button::new(
+                                RichText::new(dupe_text)
+                                    .color(Color32::from_rgb(194, 65, 12))
+                                    .strong(),
+                            )
+                        );
+                        if dupe_btn.on_hover_text(dupe_hover).clicked() {
+                            self.selected_refs.extend(all_dupe_refs);
                         }
                     }
                 }
@@ -453,6 +529,11 @@ impl RecordingsView {
                             let folder_watched_count = items.iter().filter(|m| self.is_movie_watched(m)).count();
                             let folder_all_watched = folder_watched_count == items.len();
                             let folder_all_selected = items.iter().all(|m| self.selected_refs.contains(&m.service_ref));
+                            let folder_dupes: HashSet<String> = if is_folder {
+                                Self::find_folder_duplicates(items).into_iter().collect()
+                            } else {
+                                HashSet::new()
+                            };
 
                             // Folder Header
                             ui.horizontal(|ui| {
@@ -512,6 +593,27 @@ impl RecordingsView {
                                         format!("{:.0} MB", folder_size_mb)
                                     };
                                     ui.label(RichText::new(format!("| {}", folder_size_str)).small().color(Color32::GRAY));
+
+                                    // Button to select duplicate episodes in this folder
+                                    if !folder_dupes.is_empty() {
+                                        ui.add_space(8.0);
+                                        let dupe_folder_text = if is_en {
+                                            format!("Select duplicates ({})", folder_dupes.len())
+                                        } else {
+                                            format!("Valitse kaksoiskappaleet ({} kpl)", folder_dupes.len())
+                                        };
+                                        let dupe_folder_hover = if is_en {
+                                            "Select duplicate episodes in this folder (same title & description)"
+                                        } else {
+                                            "Valitse tämän kansion kaksoiskappaleet (sama nimi ja kuvaus)"
+                                        };
+                                        if ui.small_button(RichText::new(dupe_folder_text).color(Color32::from_rgb(194, 65, 12)).strong())
+                                            .on_hover_text(dupe_folder_hover)
+                                            .clicked()
+                                        {
+                                            self.selected_refs.extend(folder_dupes.clone());
+                                        }
+                                    }
                                 }
                             });
 
@@ -543,6 +645,16 @@ impl RecordingsView {
                                             ui.colored_label(Color32::from_rgb(180, 83, 9), if is_en { "● Watched" } else { "● Katsottu" });
                                         } else {
                                             ui.colored_label(Color32::from_rgb(22, 101, 52), if is_en { "● New" } else { "● Uusi" });
+                                        }
+
+                                        // Duplicate indicator badge
+                                        if is_folder && folder_dupes.contains(&m.service_ref) {
+                                            ui.colored_label(Color32::from_rgb(194, 65, 12), if is_en { "⚠️ Duplicate" } else { "⚠️ Kaksoiskappale" })
+                                                .on_hover_text(if is_en {
+                                                    "Another recording exists in this folder with the exact same title and description"
+                                                } else {
+                                                    "Tässä kansiossa on toinen tallenne täsmälleen samalla nimellä ja kuvauksella"
+                                                });
                                         }
 
                                         // Title
@@ -765,5 +877,44 @@ mod tests {
 
         assert_eq!(groups.get("Salatut Elämät").unwrap().len(), 2);
         assert_eq!(groups.get("Avara Luonto").unwrap().len(), 1);
+    }
+
+    #[test]
+    fn test_find_folder_duplicates() {
+        let mut m1 = sample_movie("Maatilan pelastajat", "1:1", 1000, 0);
+        m1.description = "Kausi 5. Osa 13/16. Homestead Rescue.".to_string();
+
+        let mut m2 = sample_movie("Maatilan pelastajat", "1:2", 1100, 0); // repeat duplicate
+        m2.description = "Kausi 5. Osa 13/16. Homestead Rescue.".to_string();
+
+        let mut m3 = sample_movie("Maatilan pelastajat", "1:3", 1200, 0); // different episode
+        m3.description = "Kausi 5. Osa 14/16. Homestead Rescue.".to_string();
+
+        let mut m4 = sample_movie("Maatilan pelastajat", "1:4", 1300, 0); // 3rd repeat duplicate
+        m4.description = "Kausi 5. Osa 13/16. Homestead Rescue.".to_string();
+
+        let items = vec![m1, m2, m3, m4];
+        let dupes = RecordingsView::find_folder_duplicates(&items);
+
+        // m1 (rec_time 1000) is the earliest original, so it must be kept
+        // m2 (1100) and m4 (1300) are duplicates
+        assert_eq!(dupes.len(), 2);
+        assert!(dupes.contains(&"1:2".to_string()));
+        assert!(dupes.contains(&"1:4".to_string()));
+        assert!(!dupes.contains(&"1:1".to_string()), "Original recording must not be marked as duplicate");
+        assert!(!dupes.contains(&"1:3".to_string()), "Distinct episode must not be marked as duplicate");
+    }
+
+    #[test]
+    fn test_empty_descriptions_not_marked_as_duplicates() {
+        let mut m1 = sample_movie("Uutiset", "1:1", 1000, 0);
+        m1.description = "".to_string();
+
+        let mut m2 = sample_movie("Uutiset", "1:2", 1100, 0);
+        m2.description = "".to_string();
+
+        let items = vec![m1, m2];
+        let dupes = RecordingsView::find_folder_duplicates(&items);
+        assert!(dupes.is_empty(), "Items with empty descriptions must not be falsely treated as duplicates");
     }
 }
