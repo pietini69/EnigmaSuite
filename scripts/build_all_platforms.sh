@@ -43,6 +43,8 @@ EOF
     # Microsoft Store MSIX Package
     if [ -f "$PROJECT_DIR/scripts/bin/makemsix" ] && [ -d "$PROJECT_DIR/msix_template" ]; then
         echo "    Packaging Microsoft Store MSIX package (EnigmaSuite + EnigmaMenu)..."
+        # Ensure AppxManifest.xml has matching Version (e.g. 2.0.2.0)
+        sed -i '' "s/Version=\"[0-9]*\.[0-9]*\.[0-9]*\.[0-9]*\"/Version=\"${VERSION}.0\"/g" "$PROJECT_DIR/msix_template/AppxManifest.xml"
         cp "$PROJECT_DIR/target/x86_64-pc-windows-msvc/release/enigma_suite.exe" "$PROJECT_DIR/msix_template/EnigmaSuite.exe"
         cp "$PROJECT_DIR/target/x86_64-pc-windows-msvc/release/enigma_tray.exe" "$PROJECT_DIR/msix_template/EnigmaTray.exe"
         rm -f "$PROJECT_DIR/msix_template/AppxBlockMap.xml" "$PROJECT_DIR/msix_template/[Content_Types].xml"
