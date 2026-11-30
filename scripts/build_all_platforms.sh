@@ -29,9 +29,9 @@ if command -v cargo-xwin &>/dev/null; then
     cp "$PROJECT_DIR/target/x86_64-pc-windows-msvc/release/enigma_suite.exe" "$DIST_DIR/win_tmp/EnigmaSuite.exe"
     cp "$PROJECT_DIR/target/x86_64-pc-windows-msvc/release/enigma_tray.exe" "$DIST_DIR/win_tmp/EnigmaTray.exe"
     
-    cat << 'EOF' > "$DIST_DIR/win_tmp/README_WINDOWS.txt"
-EnigmaSuite & EnigmaTray v2.0.0
-================================
+    cat << EOF > "$DIST_DIR/win_tmp/README_WINDOWS.txt"
+EnigmaSuite & EnigmaTray v${VERSION} (Windows x64)
+==================================================
 - EnigmaSuite.exe: Full desktop receiver manager, channel editor & streamer.
 - EnigmaTray.exe: Lightweight System Tray menu & EPG popover app. Lives in the taskbar notification area!
 EOF
